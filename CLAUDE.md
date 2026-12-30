@@ -27,12 +27,14 @@ The planning notes are only on the owner's PC and are kept out of this public re
 - `app/desktop`: the window (WinForms and WebView2). `Api.cs` lists everything the screens may ask for.
 - `app/core`: opening, saving, backups and the office folder.
 - `app/desktop/Assistants.cs`: the AI tools the app can open, and how each one starts.
+- `app/core/ModelService.cs`: LM Studio, OpenRouter and other services the app asks directly. `app/desktop/Services.cs` keeps the address, model and key.
 - `app/updater`: runs on office PCs at sign-in. It uses .NET Framework 4.8 because Windows includes it.
 - `app/core/OfficeRules.cs`: writes each office rule as a pyRevit hook script. Changing that script text makes saved rules look hand-written, so read its comment first.
 - `app/core/ModelHealth.cs`: the script that counts things in a model after a sync or save. The same warning about changing its text applies. `app/updater/Models.cs` passes the counts on.
 - `app/updater/Errors.cs`: takes names and paths out of button errors before they leave a staff PC.
 - `app/desktop/Stored.cs`: lists every place the app and updater keep files. Add a new place there and in `app/ui/src/places.ts`, or a test fails.
 - `app/core/setup.ps1`: the template for the set-up script.
+- `licences/` and `app/ui/src/licences.ts`: the open source work the app ships. Update both when adding or updating a package.
 - `README.md`: the app shows its Features section under About, so keep those points as plain text and update them with each feature.
 - `app/links.json`: web addresses. An empty one turns its feature off.
 

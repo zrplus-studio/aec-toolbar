@@ -77,7 +77,7 @@
 :root { --edge: var(--color-base-300); --bar: #e4e2da; --bar-line: #d0cec5; }
 [data-theme="folio-dark"] { --edge: #5b5d64; --bar: #0f1011; --bar-line: transparent; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --edge: #5b5d64; --bar: #0f1011; --bar-line: transparent; } }
-html { scrollbar-gutter: stable; background: var(--color-base-200); }
+html { overflow: hidden; scrollbar-gutter: auto; background: var(--color-base-200); }
 body { @apply bg-base-200; }
 h1, h2, .font-head { font-family: var(--font-head); font-stretch: 75%; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
 h3 { font-weight: 600; }
@@ -91,5 +91,7 @@ h3 { font-weight: 600; }
 .label, .table thead { color: color-mix(in oklab, var(--color-base-content) 70%, transparent); }
 :is(input, textarea)::placeholder { color: color-mix(in oklab, var(--color-base-content) 65%, transparent); }
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-[tabindex="-1"]:focus-visible { outline: none; }
+[tabindex="-1"]:focus-visible, .scroll-body:focus-visible { outline: none; }
+/* Help opened from a pop-up sits beside it. */
+@media (min-width: 62rem) { dialog.modal:has(> aside) { padding-right: 24rem; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

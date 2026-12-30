@@ -26,6 +26,7 @@ dotnet run --project app/desktop
 - **No tracking, no pop-ups, no remote code.** Product lists are text, images and links.
 - **Works without Claude.** Only AI help may depend on it.
 - **Only use code you may share.** It must be compatible with GPL-3.0. Do not copy from jmcouffin/extension-builder, which has no licence.
+- **List what you add.** A new package that ships with the app needs its licence text in `licences/` and a line in `app/ui/src/licences.ts`. A test checks this. After updating .NET or WebView2, copy their new notices too.
 - **No real office data.** Remove project names, paths and scripts from samples and screenshots.
 
 ## Pull requests

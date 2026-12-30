@@ -93,7 +93,7 @@ export function Office({ pcs, releases, on, state: office, thisPc, newest, onTog
       ) : <p className="mt-6 rounded-box bg-base-100 p-5">Status is off. PCs still update, but you can't see which ones did.</p>}
       {children}
       <section className="mt-4 rounded-box bg-base-100 p-5 text-sm">
-        <h2 className="text-lg">Test group</h2>
+        <h2 className="text-lg">Test group <HelpLink topic="testGroup" /></h2>
         <p className="mt-1 max-w-prose">These PCs get new versions first. {pcs.length ? "Tick them in the list, or add one by name." : "Add a PC by its Windows name."}</p>
         <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); onTest(extra, true); setExtra(""); }}>
           <input className="input input-sm" aria-label="PC name" placeholder={thisPc} value={extra} onChange={(e) => setExtra(e.target.value)} /><button className="btn btn-sm" disabled={!extra.trim()}>Add PC</button>

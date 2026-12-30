@@ -15,7 +15,7 @@ export function Stored({ onCleared, onClose }: { onCleared(): void; onClose(): v
   const copy = () => navigator.clipboard.writeText(asText(places ?? [])).then(() => setCopied("Copied"), () => setProblem("Windows blocked the copy."));
   return (
     <>
-      <Dialog wide title="What this app stores" onClose={onClose} actions={<><button className="btn" disabled={!places} onClick={copy}>{copied || "Copy the list"}</button><button className="btn" onClick={onClose}>Close</button></>}>
+      <Dialog wide help="stored" title="What this app stores" onClose={onClose} actions={<><button className="btn" disabled={!places} onClick={copy}>{copied || "Copy the list"}</button><button className="btn" onClick={onClose}>Close</button></>}>
         <p>Everything stays on this PC and in your office folder. Your own toolbars stay where you keep them and are not listed.</p>
         {problem && <p role="alert" className="alert alert-warning">{problem}</p>}
         {!places && !problem && <p role="status"><span className="loading loading-spinner loading-sm mr-2" aria-hidden />Looking.</p>}

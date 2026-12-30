@@ -60,7 +60,7 @@ interface FileProps {
 export function ReviewDialog({ file: f, name, left, onRead, onResult, onFix, onClose }: FileProps) {
   const shown = useMemo(() => parts(lines(f.before ?? "", f.after ?? "")), [f]);
   return (
-    <Dialog wide title={`${name || "Shared code"}: ${f.path.split("/").at(-1)}`} onClose={onClose} actions={<>
+    <Dialog wide help="review" title={`${name || "Shared code"}: ${f.path.split("/").at(-1)}`} onClose={onClose} actions={<>
       <button className="btn" onClick={onClose}>Close</button>
       {f.read ? <button className="btn" onClick={() => onRead(false)}>Mark as not read</button> : <button className="btn btn-primary" onClick={() => onRead(true)}>{left ? "Mark as read, next" : "Mark as read"}</button>}
     </>}>

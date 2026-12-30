@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call, type Assistant } from "./bridge";
 import { Dialog } from "./Dialog";
 import { Test } from "./Test";
@@ -38,6 +38,7 @@ interface Props {
   /** What to start the request with, such as the error from a test. */
   request?: string;
   onUse(folder: string, script: string): void;
+  onSettings(): void;
   onClose(): void;
 }
 interface Draft {
@@ -47,49 +48,106 @@ interface Draft {
   answer: string;
 }
 
-export function Ai({ task, subjects, tool, request: first = "", onUse, onClose }: Props) {
+export function Ai({ task, subjects, tool, request: first = "", onUse, onSettings, onClose }: Props) {
   const [folder, setFolder] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [request, setRequest] = useState(first);
   const [problem, setProblem] = useState("");
+  const [paste, setPaste] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [more, setMore] = useState("");
   const t = text[task];
+  const one = subjects.length === 1 && task !== "review";
   const edits = task === "write" || task === "fix";
   const fail = (e: Error) => setProblem(e.message);
-  const start = () => call<{ folder: string }>("ai", { tool: tool.id, task, brief: brief(task, subjects, request), kind: subjects[0]?.language === "C#" ? "csharp" : "python", ids: subjects.map((s) => s.id) }).then((d) => { setFolder(d.folder); setProblem(""); }, fail);
-  const look = () => { if (folder) call<Draft>("aiDraft", { folder }).then(setDraft, fail); };
+  const service = tool.kind === "service";
+  const ask = async (to: string, words: string) => {
+    setAsking(true);
+    setProblem("");
+    try { setDraft(await call<Draft>("aiAsk", { tool: tool.id, folder: to, task, brief: brief(task, subjects, words) })); setMore(""); } catch (e) { fail(e as Error); }
+    setAsking(false);
+  };
+  // Closing the window also stops a model that is still writing.
+  const [waited, setWaited] = useState(0);
+  useEffect(() => {
+    if (!asking) return;
+    setWaited(0);
+    const from = Date.now();
+    const timer = setInterval(() => setWaited(Math.floor((Date.now() - from) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [asking]);
+  const running = useRef(false);
+  running.current = asking;
+  useEffect(() => () => { if (running.current) call("aiStop").catch(() => {}); }, []);
+  const start = () => call<{ folder: string; paste?: string }>("ai", { tool: tool.id, task, brief: brief(task, subjects, request), kind: subjects[0]?.language === "C#" ? "csharp" : "python", ids: subjects.map((s) => s.id) }).then((d) => { setFolder(d.folder); setPaste(d.paste ?? ""); setProblem(""); if (service) return ask(d.folder, request); }, fail);
+  const look = () => { if (folder && !service) call<Draft>("aiDraft", { folder }).then(setDraft, fail); };
   // Look again each time the person comes back from the other window.
   useEffect(() => {
     window.addEventListener("focus", look);
     return () => window.removeEventListener("focus", look);
   });
   return (
-    <Dialog title={`${t.title}: ${task === "review" ? "since the last revision" : subjects.map((s) => oneLine(s.name)).join(", ")}`} onClose={onClose} actions={<>
+    <Dialog help="ai" title={`${t.title}: ${task === "review" ? "since the last revision" : subjects.map((s) => oneLine(s.name)).join(", ")}`} onClose={onClose} actions={<>
       <button className="btn" onClick={onClose}>{!folder ? "Cancel" : edits ? "Discard the draft" : "Close"}</button>
-      {!folder && <button className="btn btn-primary" disabled={!tool.found || (t.needs && !request.trim())} onClick={start}>Open {tool.name}</button>}
-      {folder && edits && <button className="btn btn-primary" disabled={!draft?.changed} onClick={() => onUse(folder, draft!.script)}>Use this draft</button>}
+      {!folder && <button className="btn btn-primary" disabled={!tool.found || (t.needs && !request.trim())} onClick={start}>{service ? "Ask" : "Open"} {tool.name}</button>}
+      {folder && edits && <button className="btn btn-primary" disabled={!draft?.changed || asking} onClick={() => onUse(folder, draft!.script)}>Use this draft</button>}
     </>}>
       {problem && <p role="alert" className="alert alert-warning">{problem}</p>}
       {!folder ? (
         <>
-          {!tool.found && <p role="alert" className="alert alert-warning">{tool.name} is not on this PC. Install it, sign in once, then restart this app. You can also choose another AI tool in Settings.</p>}
+          {!tool.found && <div role="alert" className="alert alert-warning"><p>{service ? `${tool.name} is not set up yet. Choose a model for it in Settings.` : `${tool.name} is not on this PC. Install it, sign in once, then restart this app. You can also choose another AI tool in Settings.`}</p><button className="btn btn-sm" onClick={onSettings}>Open Settings</button></div>}
           <fieldset className="fieldset">
             <legend className="fieldset-legend text-sm">{t.ask}</legend>
             <textarea className="textarea w-full" rows={3} value={request} placeholder={t.example} onChange={(e) => setRequest(e.target.value)} />
           </fieldset>
-          <details><summary className="cursor-pointer font-semibold">See everything {tool.name} will be told</summary><pre className="mt-2 rounded-field bg-base-200 p-3 font-sans text-xs whitespace-pre-wrap">{brief(task, subjects, request)}</pre></details>
-          <p className="text-secondary">This uses {tool.name} on your PC and your own account. Your {subjects.length === 1 && task !== "review" ? "script is" : "scripts are"} sent to {tool.sentTo} under that account's terms.</p>
+          <details><summary className="cursor-pointer font-semibold">See the request {tool.name} will get</summary><pre className="mt-2 rounded-field bg-base-200 p-3 font-sans text-xs whitespace-pre-wrap">{brief(task, subjects, request)}</pre></details>
+          <p className="text-secondary">{service
+            ? `This sends your ${one ? "script" : "scripts"} to ${tool.sentTo}${tool.service!.model ? `, for the model ${tool.service!.model}` : ""}.${tool.id === "openrouter" ? " OpenRouter passes it to the company that runs the model. Your account's terms and charges apply." : tool.service!.here ? "" : " Its own terms apply."}`
+            : `This uses ${tool.name} on your PC and your own account. Your ${one ? "script is" : "scripts are"} sent to ${tool.sentTo} under that account's terms.`}</p>
         </>
       ) : (
         <>
+          {service ? (asking
+            ? <p role="status" className="alert"><span className="loading loading-spinner loading-sm" aria-hidden /><span>{tool.name} is working on it. {waited < 60 ? "A model on your own PC can take several minutes." : `${Math.floor(waited / 60)} min so far. Some models think for a long time first. If this one often does, choose another in Settings.`}</span><button className="btn btn-sm" onClick={() => call("aiStop")}>Stop</button></p>
+            : !draft?.answer && !draft?.changed && <button className="btn btn-sm" onClick={() => ask(folder, request)}>Try again</button>)
+          : tool.kind === "hand" ? <ByHand name={tool.name} folder={folder} paste={paste} edits={edits} /> : <>
           <p role="status">{tool.name} opened in its own window, where you can answer its questions. {edits ? "It works on a copy, so your button has not changed." : "It reads a copy, so nothing changes. When it asks to create ANSWER.md, allow it, and the answer shows here."}</p>
           <p className="text-secondary">Nothing happening there? Paste this into it: <span className="font-semibold select-all">Read TASK.md in this folder and do what it says.</span></p>
-          {!edits && (draft?.answer ? <pre className="max-h-[50vh] overflow-auto rounded-field bg-base-200 p-3 font-sans text-sm whitespace-pre-wrap">{draft.answer}</pre> : <p>Come back here when it finishes. <button className="link" onClick={look}>Check for the answer now</button>{draft && ". Nothing yet."}</p>)}
-          {edits && (draft?.changed ? <p className="alert alert-success">The draft has changes.</p> : <p>Come back here when it finishes. <button className="link" onClick={look}>Check the draft now</button>{draft && ". No changes yet."}</p>)}
+          </>}
+          {service && edits && draft?.answer && <p className="whitespace-pre-wrap">{draft.answer}</p>}
+          {!edits && (draft?.answer ? <pre className="max-h-[50vh] overflow-auto rounded-field bg-base-200 p-3 font-sans text-sm whitespace-pre-wrap">{draft.answer}</pre> : !service && <p>Come back here when it finishes. <button className="link" onClick={look}>Check for the answer now</button>{draft && ". Nothing yet."}</p>)}
+          {edits && (draft?.changed ? <p className="alert alert-success">The draft has changes.</p> : !service && <p>Come back here when it finishes. <button className="link" onClick={look}>Check the draft now</button>{draft && ". No changes yet."}</p>)}
           {edits && draft?.changed && <details><summary className="mb-2 cursor-pointer font-semibold">Test the draft in Revit</summary><Test key={draft.text} id={subjects[0].id} draft={folder} /></details>}
           {edits && draft?.text && <pre className="max-h-72 overflow-auto rounded-field bg-base-200 p-3 text-xs">{draft.text}</pre>}
+          {service && !asking && (draft?.changed || draft?.answer) && (
+            <fieldset className="fieldset"><legend className="fieldset-legend text-sm">{edits ? "Want something changed?" : "Another question?"}</legend>
+              <textarea className="textarea w-full" rows={2} aria-label={edits ? "What to change" : "Your question"} value={more} onChange={(e) => setMore(e.target.value)} />
+              <button className="btn btn-sm w-fit" disabled={!more.trim()} onClick={() => ask(folder, edits ? `${request.trim()}\n\nThe script below is your earlier draft for that. Now change this: ${more.trim()}` : more)}>Ask again</button>
+            </fieldset>
+          )}
           <p>{edits ? "AI can make mistakes. Use the draft, save, then test the button on a copy of a model before you publish." : "AI can miss things. Still test the button on a copy of a model before you publish."}</p>
         </>
       )}
     </Dialog>
+  );
+}
+
+/** For a tool that no other program can point at a folder. */
+function ByHand({ name, folder, paste, edits }: { name: string; folder: string; paste: string; edits: boolean }) {
+  const [copied, setCopied] = useState("");
+  const copy = (text: string) => navigator.clipboard.writeText(text).then(() => setCopied(text), () => setCopied(""));
+  const row = (text: string) => (
+    <span className="mt-1 flex items-center gap-2"><code className="min-w-0 flex-1 rounded-field bg-base-200 px-3 py-2 text-xs break-all select-all">{text}</code><button className="btn btn-sm" onClick={() => copy(text)}>{copied === text ? "Copied" : "Copy"}</button></span>
+  );
+  return (
+    <>
+      <p role="status">{name} is opening. {edits ? "It works on a copy, so your button does not change." : "It reads a copy, so nothing changes."}</p>
+      <ol className="list-decimal space-y-3 pl-5">
+        <li>In {name}, open <strong>Code</strong> and start a new session on this PC, not in the cloud.</li>
+        <li>Choose this folder for the session. In the folder window, paste it into the Folder box and click Select Folder.{row(folder)}</li>
+        <li>Paste this as your message and send it.{row(paste)}</li>
+        <li>{edits ? "Allow the changes it asks to make, then come back here." : "When it asks to create ANSWER.md, allow it. Then come back here to read the answer."}</li>
+      </ol>
+    </>
   );
 }

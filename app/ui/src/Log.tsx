@@ -30,7 +30,7 @@ export function Log({ log, names }: { log: LogEntry[]; names: string[] }) {
         {!shown.length && <li className="p-4">{query ? "Nothing matches." : problems ? "No problems recorded." : "Nothing has happened yet."}</li>}
       </ul>
       {open && (
-        <Dialog title="Support report" onClose={() => setOpen(false)} actions={<><button className="btn" onClick={() => setOpen(false)}>Close</button><button className="btn btn-primary" onClick={copy}>{copied === "yes" ? "Copied" : "Copy report"}</button></>}>
+        <Dialog help="report" title="Support report" onClose={() => setOpen(false)} actions={<><button className="btn" onClick={() => setOpen(false)}>Close</button><button className="btn btn-primary" onClick={copy}>{copied === "yes" ? "Copied" : "Copy report"}</button></>}>
           <p>Names, paths and links are removed. Read it before you share it. The app never sends it for you.</p>
           <textarea readOnly rows={10} aria-label="Report" className="textarea w-full text-xs" value={text} />
           {copied === "no" && <p role="alert">Windows blocked the copy. Select the text above and press Ctrl+C.</p>}

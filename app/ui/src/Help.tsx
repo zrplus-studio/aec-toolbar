@@ -1,17 +1,19 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, ChevronRight, CircleQuestionMark, X } from "lucide-react";
 import { groups, onPage, search, topic as topicOf, type HelpTopic, type Page, type Topic } from "./helpTopics";
 import { tip } from "./Tips";
 
 export type { Topic } from "./helpTopics";
-export const HelpContext = createContext<(topic?: Topic) => void>(() => {});
+/** A pop-up covers the page and blocks clicks outside it, so help asked for in one opens inside it. */
+export const HelpContext = createContext<{ show(topic: Topic, inside: HTMLElement | null): void; leave(dialog: HTMLElement): void }>({ show: () => {}, leave: () => {} });
 
 /** The small question mark beside a heading. */
 export function HelpLink({ topic }: { topic: Topic }) {
-  const open = useContext(HelpContext);
+  const { show } = useContext(HelpContext);
   const title = topicOf(topic).title;
   return (
-    <button type="button" className="btn btn-ghost btn-circle btn-xs align-middle" aria-label={`Help: ${title}`} {...tip(title)} onClick={() => open(topic)}>
+    <button type="button" className="btn btn-ghost btn-circle btn-xs align-middle" aria-label={`Help: ${title}`} {...tip(title)} onClick={(e) => { e.preventDefault(); show(topic, e.currentTarget.closest("dialog")); }}>
       <CircleQuestionMark size={16} />
     </button>
   );
@@ -22,6 +24,8 @@ const placeNames = { ...pageNames, settings: "Settings", stored: "What this app 
 
 interface Props {
   topic?: Topic;
+  /** The pop-up it was opened from. */
+  inside?: HTMLElement | null;
   page: Page;
   /** Edit, Publish and the rest need an open toolbar. */
   hasToolbar: boolean;
@@ -31,7 +35,7 @@ interface Props {
 }
 
 /** Sits beside the work, so people can follow the steps as they go. */
-export function HelpPanel({ topic, page, hasToolbar, onTopic, onGo, onClose }: Props) {
+export function HelpPanel({ topic, inside, page, hasToolbar, onTopic, onGo, onClose }: Props) {
   const [query, setQuery] = useState("");
   const box = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -42,8 +46,8 @@ export function HelpPanel({ topic, page, hasToolbar, onTopic, onGo, onClose }: P
   }, [topic]);
   const found = search(query);
   const shown = topic && topicOf(topic);
-  return (
-    <aside aria-label="Help" onKeyDown={(e) => e.key === "Escape" && onClose()} className="fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col border-l border-base-300 bg-base-100 shadow-xl">
+  const panel = (
+    <aside aria-label="Help" onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onClose(); } }} className="fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col border-l border-base-300 bg-base-100 shadow-xl">
       <div className="flex items-center justify-between gap-2 border-b border-base-300 py-2 pr-3 pl-5">
         {shown
           ? <button className="btn btn-ghost btn-sm -ml-3" onClick={() => onTopic()}><ArrowLeft size={16} aria-hidden /> {query.trim() ? "Search results" : "All help"}</button>
@@ -52,7 +56,7 @@ export function HelpPanel({ topic, page, hasToolbar, onTopic, onGo, onClose }: P
       </div>
       <div ref={body} className="flex-1 overflow-y-auto px-5 py-4">
         {shown ? (
-          <Article topic={shown} titleRef={title} page={page} hasToolbar={hasToolbar} onTopic={onTopic} onGo={onGo} />
+          <Article topic={shown} titleRef={title} page={page} hasToolbar={hasToolbar} onTopic={onTopic} onGo={onGo} here={inside?.getAttribute("aria-label") ?? ""} />
         ) : (
           <>
             <input ref={box} type="search" className="input w-full" placeholder="Search help, such as undo" aria-label="Search help" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -81,6 +85,7 @@ export function HelpPanel({ topic, page, hasToolbar, onTopic, onGo, onClose }: P
       </div>
     </aside>
   );
+  return inside ? createPortal(panel, inside) : panel;
 }
 
 function List({ items, onTopic }: { items: readonly { topic: HelpTopic; line?: string }[]; onTopic(topic: Topic): void }) {
@@ -98,7 +103,7 @@ function List({ items, onTopic }: { items: readonly { topic: HelpTopic; line?: s
   );
 }
 
-function Article({ topic: t, titleRef, page, hasToolbar, onTopic, onGo }: { topic: HelpTopic; titleRef: React.RefObject<HTMLHeadingElement | null> } & Pick<Props, "page" | "hasToolbar" | "onTopic" | "onGo">) {
+function Article({ topic: t, here, titleRef, page, hasToolbar, onTopic, onGo }: { topic: HelpTopic; here: string; titleRef: React.RefObject<HTMLHeadingElement | null> } & Pick<Props, "page" | "hasToolbar" | "onTopic" | "onGo">) {
   const { at } = t;
   const needsToolbar = !!at && !hasToolbar && !["home", "log", "settings", "stored"].includes(at);
   return (
@@ -119,7 +124,7 @@ function Article({ topic: t, titleRef, page, hasToolbar, onTopic, onGo }: { topi
           {t.terms.map(([name, text]) => <div key={name} className="py-2.5"><dt className="font-semibold">{name}</dt><dd>{text}</dd></div>)}
         </dl>
       )}
-      {at && at !== page && (needsToolbar
+      {at && at !== page && placeNames[at] !== here && (needsToolbar
         ? <p className="mt-4 text-secondary">To do this, open a toolbar on Home first.</p>
         : <button className="btn btn-sm mt-4" onClick={() => onGo(at)}>{at === "settings" || at === "stored" ? "Open" : "Go to"} {placeNames[at]} <ArrowRight size={15} aria-hidden /></button>)}
       {t.notes && (

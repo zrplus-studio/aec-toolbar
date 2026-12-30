@@ -4,7 +4,7 @@ import { addPanel, find, hide, insert, isGroup, isLightOnly, isSlideout, lists, 
 import { call } from "./bridge";
 import { darkVersion, drawIcon, Picture } from "./icons";
 import { IconPicker } from "./IconPicker";
-import { HelpLink } from "./Help";
+import { HelpLink, type Topic } from "./Help";
 import type { AiTask } from "./Ai";
 import type { Confirmation } from "./Dialogs";
 import { tip } from "./Tips";
@@ -12,6 +12,8 @@ import { Ribbon } from "./Ribbon";
 
 interface Props {
   toolbar: Toolbar;
+  /** The name of the program that opens scripts. */
+  scriptEditor: string;
   saved: boolean;
   dark: boolean;
   badges: Map<string, Badge>;
@@ -87,7 +89,7 @@ export function Editor(p: Props) {
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
         <h1 className="mr-auto text-xl">{oneLine(toolbar.tabs.find((x) => x.id === tab)?.name ?? "")} <HelpLink topic="move" /></h1>
         <label className="mr-3 flex items-center gap-2 text-sm" {...tip("Preview your icons in Revit's dark theme. This does not change Revit.")}><Moon size={15} aria-hidden /> Show in dark Revit <input type="checkbox" className="toggle toggle-sm" checked={p.dark} onChange={(e) => p.onDark(e.target.checked)} /></label>
-        <button className="btn btn-ghost btn-sm" {...tip(p.inRevit ? "This toolbar shows in Revit on this PC. Click to stop that." : "Shows this toolbar in Revit on this PC only, so you can test it.")} onClick={p.onTry}><CirclePlay size={15} aria-hidden /> {p.inRevit ? "Stop showing in my Revit" : "Try in my Revit"}</button>
+        <button className="btn btn-ghost btn-sm" {...tip(p.inRevit ? "This toolbar shows in Revit on this PC. Click to stop that." : "Shows this toolbar in Revit on this PC only, so you can test it.")} onClick={p.onTry}><CirclePlay size={15} aria-hidden /> {p.inRevit ? "Stop showing in my Revit" : "Try in my Revit"}</button><HelpLink topic="try" />
         <button className="btn btn-ghost btn-sm" {...tip("Go back to the toolbar as it was before an earlier save.")} onClick={p.onBackups}><Archive size={15} aria-hidden /> Backups</button>
         <button className="btn btn-ghost btn-square btn-sm" aria-label="Undo" {...tip("Undo your last change")} disabled={!p.canUndo} onClick={p.onUndo}><Undo2 size={16} /></button>
         <button className="btn btn-ghost btn-square btn-sm" aria-label="Redo" {...tip("Put back what you undid")} disabled={!p.canRedo} onClick={p.onRedo}><Redo2 size={16} /></button>
@@ -148,7 +150,7 @@ export function Editor(p: Props) {
   );
 }
 
-function Details({ toolbar, saved, selected, onSelect, onChange, onRun, ai, onAi, onTest, failing, onFailing, onConfirm }: Props) {
+function Details({ toolbar, scriptEditor, saved, selected, onSelect, onChange, onRun, ai, onAi, onTest, failing, onFailing, onConfirm }: Props) {
   const found = find(toolbar, selected);
   const panel = toolbar.panels.find((x) => x.id === selected);
   const drop = (id: string) => { onChange(remove(toolbar, id)); onSelect(""); };
@@ -250,7 +252,7 @@ function Details({ toolbar, saved, selected, onSelect, onChange, onRun, ai, onAi
             {item.kind !== "link" && (
               <div className="mt-1 flex flex-wrap gap-2">
                 <button className="btn btn-sm" onClick={choose}>Choose file</button>
-                {(item.kind === "python" || item.kind === "csharp") && !isNew && !item.source && <button className="btn btn-sm" {...tip("Opens the script in Notepad. Changes there count at once, with no need to save here.")} onClick={() => onRun(() => call("editScript", { id: item.id }))}>Edit in Notepad</button>}
+                {(item.kind === "python" || item.kind === "csharp") && !isNew && !item.source && <button className="btn btn-sm" {...tip("Opens the script in the editor you chose in Settings. Changes there count at once, with no need to save here.")} onClick={() => onRun(() => call("editScript", { id: item.id }))}>Edit in {scriptEditor}</button>}
                 {item.kind === "python" && !isNew && !item.source && !item.starter && <button className="btn btn-sm" disabled={!saved} {...tip(saved ? "Runs it in your open model, then undoes the changes." : "Save first, then test.")} onClick={() => onTest(item)}><FlaskConical size={15} aria-hidden /> Test in Revit</button>}
               </div>
             )}
@@ -272,7 +274,7 @@ function Details({ toolbar, saved, selected, onSelect, onChange, onRun, ai, onAi
           onOwn={() => onRun(async () => { const icon = await call<string | undefined>("pickPicture"); if (icon) onChange(update(toolbar, item.id, { icon, iconDark: undefined })); })} />
       </Field>}
       {item.kind === "pulldown" && (
-        <Field label="Buttons inside">
+        <Field label="Buttons inside" help="pulldown">
           {item.items.length ? (
             <ul className="space-y-1">{item.items.map((c) => <li key={c.id}><button className="btn btn-sm font-normal" onClick={() => onSelect(c.id)}>{c.kind === "separator" ? "Separator" : <><Picture item={c} tile size={16} /> {oneLine(c.name)}</>}</button></li>)}</ul>
           ) : <p className="text-sm">Empty. Drag buttons onto it on the ribbon.</p>}
@@ -302,10 +304,10 @@ function Details({ toolbar, saved, selected, onSelect, onChange, onRun, ai, onAi
   );
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+function Field({ label, help, hint, children }: { label: string; help?: Topic; hint?: string; children: React.ReactNode }) {
   return (
     <fieldset className="fieldset mt-3">
-      <legend className="fieldset-legend text-sm">{label}</legend>
+      <legend className="fieldset-legend text-sm">{label}{help && <HelpLink topic={help} />}</legend>
       {children}
       {hint && <p className="label">{hint}</p>}
     </fieldset>

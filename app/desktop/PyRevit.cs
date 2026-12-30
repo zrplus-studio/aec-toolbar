@@ -9,7 +9,8 @@ namespace AecToolbar.Desktop;
 
 public sealed record PyRevitCopy(string Name, string Path, string Version, bool Used, bool CanRemove);
 public sealed record PyRevitExtension(string Name, bool On);
-public sealed record PyRevitStatus(string Installed, string[] Revit, bool RevitOpen, List<PyRevitCopy> Copies, List<PyRevitExtension> Extensions, bool CanUpdate, bool CanExtend, bool CanConfigure, bool HasTool);
+public sealed record PyRevitUse(string Year, string Version, string Path);
+public sealed record PyRevitStatus(string Installed, List<PyRevitUse> Revit, string Updates, bool RevitOpen, List<PyRevitCopy> Copies, List<PyRevitExtension> Extensions, bool CanUpdate, bool CanExtend, bool CanConfigure, bool HasTool);
 public sealed record Newest(string Version, string AdminUrl, string AdminSha256, string UserUrl, string UserSha256, DateTime Checked);
 
 /// <summary>A front for pyRevit's own command-line tool and its official downloads.</summary>
@@ -62,6 +63,14 @@ public static class PyRevit
             }
         }
         return all;
+    }
+    private static bool UpdatesMine() => Attached().Any(a => a.Folder.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Revit versions in the usual place, so one without pyRevit is listed too.</summary>
+    private static List<string> RevitYears()
+    {
+        var at = Data(Environment.SpecialFolder.ProgramFiles, "Autodesk");
+        return Directory.Exists(at) ? [.. Directory.GetDirectories(at, "Revit 20*").Where(d => File.Exists(Path.Combine(d, "Revit.exe"))).Select(d => Path.GetFileName(d)["Revit ".Length..])] : [];
     }
     private static string VersionFile(string folder) => Path.Combine(folder, @"pyrevitlib\pyrevit\version");
     private static string VersionOf(string folder) => File.Exists(VersionFile(folder)) ? File.ReadAllText(VersionFile(folder)).Trim() : "";
@@ -140,7 +149,7 @@ public static class PyRevit
         var folders = used.Select(u => Path.Combine(u.Folder, "extensions")).Append(Data(Environment.SpecialFolder.ApplicationData, @"pyRevit\Extensions")).Distinct(StringComparer.OrdinalIgnoreCase).Where(Directory.Exists);
         var extensions = folders.SelectMany(f => Directory.GetDirectories(f, "*.extension")).Select(d => Path.GetFileName(d)!).Where(n => !n.StartsWith("pyRevitCore", StringComparison.OrdinalIgnoreCase)).Distinct().Order()
             .Select(n => new PyRevitExtension(Path.GetFileNameWithoutExtension(n), config.GetValueOrDefault(n)?.GetValueOrDefault("disabled") != "true")).ToList();
-        return new(versions.FirstOrDefault() ?? "", [.. used.Select(u => u.Year).Distinct().Order()], RevitOpen(), copies, extensions, Can("usercanupdate"), Can("usercanextend"), Can("usercanconfig"), Tool() is not null);
+        return new(versions.FirstOrDefault() ?? "", [.. used.Select(u => new PyRevitUse(u.Year, VersionOf(u.Folder), u.Folder)).Concat(RevitYears().Except(used.Select(u => u.Year)).Select(y => new PyRevitUse(y, "", ""))).OrderBy(u => u.Year)], UpdatesMine() ? "mine" : "everyone", RevitOpen(), copies, extensions, Can("usercanupdate"), Can("usercanextend"), Can("usercanconfig"), Tool() is not null);
     }
 
     public static long Order(string version) => Regex.Matches(version + ".0.0", @"\d+").Take(3).Aggregate(0L, (n, m) => n * 10_000 + long.Parse(m.Value));
@@ -203,7 +212,7 @@ public static class PyRevit
         NeedRevitClosed();
         var newest = await LookForNewest(false);
         // Keep the kind of install the PC already has, so there is never one of each.
-        var mine = Attached().Any(a => a.Folder.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), StringComparison.OrdinalIgnoreCase));
+        var mine = UpdatesMine();
         var (file, _) = mine ? await Download(newest.UserUrl, newest.UserSha256, Path.Combine(Settings.Home, "downloads")) : await Download(newest.AdminUrl, newest.AdminSha256, Path.Combine(Settings.Home, "downloads"));
         try
         {

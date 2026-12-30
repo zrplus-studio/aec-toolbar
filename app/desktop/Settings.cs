@@ -18,7 +18,11 @@ public sealed record Preferences
     public bool HideSuggestion { get; init; }
     public bool Badges { get; init; } = true;
     public bool MoreTools { get; init; } = true;
+    /// <summary>The program that opens scripts. Empty means Notepad.</summary>
+    public string Editor { get; init; } = "";
     public List<Recent> Recent { get; init; } = [];
+    /// <summary>Keys are not kept here. See Services.cs.</summary>
+    public Dictionary<string, ServiceChoice> Services { get; init; } = [];
 }
 
 /// <summary>Which changes this person has read, and how scripts did when tested. Each mark belongs to one exact version of a file.</summary>

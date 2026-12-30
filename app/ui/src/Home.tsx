@@ -2,7 +2,7 @@ import { Check, FolderOpen, Plus, TriangleAlert, X } from "lucide-react";
 import type { Product } from "./products";
 import { ProductCard } from "./Promo";
 import type { Settings } from "./bridge";
-import { neededPyrevit, pyrevitState, shortVersion } from "./pcs";
+import { isOlder, neededPyrevit, pyrevitState, shortVersion } from "./pcs";
 import { HelpLink } from "./Help";
 import { tip } from "./Tips";
 
@@ -17,6 +17,10 @@ interface Props {
   products: Product[];
   /** The version on this PC, empty when it is not installed, or undefined while looking. */
   pyrevit?: string;
+  /** The newest pyRevit online, when known. */
+  newest?: string;
+  /** Revit versions that load a pyRevit older than this app needs, while another loads a newer one. */
+  behind?: string[];
   update?: Update;
   onManage(): void;
   onOpen(): void;
@@ -25,7 +29,7 @@ interface Props {
   onNew(): void;
 }
 
-export function Home({ recent, current, products, pyrevit, update, onManage, onOpen, onOpenPath, onForget, onNew }: Props) {
+export function Home({ recent, current, products, pyrevit, newest, behind, update, onManage, onOpen, onOpenPath, onForget, onNew }: Props) {
   const state = pyrevit === undefined ? "looking" : pyrevitState(pyrevit);
   return (
     <main className="mx-auto grid max-w-6xl gap-10 px-6 py-10 lg:grid-cols-[1fr_19rem]">
@@ -40,7 +44,10 @@ export function Home({ recent, current, products, pyrevit, update, onManage, onO
           </details>
         )}
         {state === "looking" ? <p className="mt-3 text-sm text-secondary">Checking pyRevit on this PC.</p> : state === "ok" ? (
-          <p className="mt-3 flex items-center gap-2 text-sm text-secondary"><Check size={16} aria-hidden /> pyRevit {shortVersion(pyrevit!)} is installed on this PC. <button className="link" onClick={onManage}>Manage</button></p>
+          <>
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-secondary"><Check size={16} aria-hidden /> pyRevit {shortVersion(pyrevit!)} is installed on this PC. {newest && isOlder(pyrevit!, newest) && <span className="text-base-content">Version {shortVersion(newest)} is out.</span>} <button className="link" onClick={onManage}>Manage</button><HelpLink topic="pyrevit" /></p>
+          {!!behind?.length && <p role="alert" className="alert alert-warning mt-3 text-sm"><TriangleAlert size={16} aria-hidden /> Revit {behind.join(", ")} still uses a pyRevit older than {neededPyrevit}, so your toolbar may look different there.</p>}
+          </>
         ) : (
           <div role="alert" className="mt-5 flex items-start gap-3 rounded-box bg-warning p-4 text-sm text-warning-content">
             <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden />

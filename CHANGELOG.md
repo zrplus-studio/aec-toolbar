@@ -8,19 +8,20 @@ The first version. Edit your own toolbars, publish them to the office, and see h
 
 - Open, edit and save real pyRevit toolbars. Only what you changed is written, and a backup is kept before every save.
 - Create a new toolbar, and add Python, C#, Dynamo, link, file and pulldown buttons.
-- Choose a script file, or edit a script in Notepad.
+- Choose a script file, or edit a script in Notepad, VS Code, Notepad++ or another editor you pick.
 - Use built-in icons or your own PNG, and make a dark version in one click.
 - Publish to a shared office folder, to a test group first or to everyone.
 - Roll back to any earlier version.
 - Create one script that sets up office PCs with Intune, Group Policy or by hand.
 - See which office PCs are up to date, and update pyRevit on them.
-- Update, repair and manage pyRevit on your own PC.
+- Update, repair and manage pyRevit on your own PC. Home tells you when a new version is out, and Manage lists which pyRevit each Revit uses.
 - Try your toolbar in Revit on your PC before you publish.
 - Get help from Claude on a copy of a button, using your own account.
 - Read exactly what changed in each script before you publish, with risky lines pointed out. Changed scripts must be read first.
 - Test a Python script in your open model. pyRevit then undoes its changes to the model.
 - The revision schedule shows how many scripts were read and tested.
-- Choose your AI tool: Claude Code, Codex, Cursor, VS Code, OpenCode or GitHub Copilot.
+- Choose your AI tool: Claude Desktop, Claude Code, Codex, Cursor, VS Code, OpenCode or GitHub Copilot.
+- Or use a model on your own PC with LM Studio, Unsloth Studio or Ollama, or an online one with OpenRouter. The answer shows in the app, and you can ask for changes.
 - When AI explains or reviews scripts, the answer now shows in the app. Reviews compare the old and new scripts.
 - Test an AI draft before you use it, and pass a failed test back to be fixed.
 - AI tools get pyRevit's own guides to writing scripts.
@@ -37,5 +38,6 @@ The first version. Edit your own toolbars, publish them to the office, and see h
 - See when a colleague has the same toolbar open, and whether they have unsaved changes. Nothing is blocked.
 - The Windows title bar follows the light or dark colours you choose.
 - Help shows the topics for the page you are on, gives each topic numbered steps, and can take you to the right page.
-- About shows who made the app, with links to the website and source code, and lists all features. The bar at the bottom has the same links on every page.
+- About shows who made the app, with links to the website and source code, and lists all features and what the app stores. The bar at the bottom opens it from every page.
+- About lists the open source work the app uses, with the full licences.
 - See everything the app stores, where it is and how big it is. Clear older backups, AI drafts, installers and the log from there.

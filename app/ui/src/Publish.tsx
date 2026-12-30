@@ -137,7 +137,7 @@ export function Publish(p: Props) {
                 </ul>
               ) : <p className="mt-2 flex gap-2 text-sm"><Check size={16} className="mt-0.5" aria-hidden /> No problems found.</p>}
               {unsaved ? (
-                <section aria-label="Scripts to check"><h3 className="mt-6">Scripts to check</h3><p className="mt-1 text-sm">Save first, so you read exactly what will be published. <button className="btn btn-xs" onClick={p.onSave}>Save now</button></p></section>
+                <section aria-label="Scripts to check"><h3 className="mt-6">Scripts to check <HelpLink topic="review" /></h3><p className="mt-1 text-sm">Save first, so you read exactly what will be published. <button className="btn btn-xs" onClick={p.onSave}>Save now</button></p></section>
               ) : !first && <ReviewList files={p.files} nameOf={p.fileName} onOpen={p.onRead} onAll={() => p.onConfirm({ title: "Mark every script as read?", body: "Do this only if someone has checked them another way. The revision schedule will say they were read.", yes: "Mark as read", onYes: p.onReadAll })} />}
               {!first && !unsaved && !!p.files?.length && p.ai && <button className="btn btn-xs mt-2" {...tip("Your AI tool compares both versions and points out risks.")} onClick={p.onReview}>Ask AI to review them</button>}
               <fieldset className="fieldset mt-4">

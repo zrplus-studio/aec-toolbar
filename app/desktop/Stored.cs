@@ -18,7 +18,7 @@ internal static class Stored
         string Home(string name) => Path.Combine(Settings.Home, name);
         List<(string Id, string Path)> places =
         [
-            ("app", Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)), ("settings", Home("settings.json")), ("log", Home("log.jsonl")), ("review", Home("review.json")),
+            ("app", Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)), ("settings", Home("settings.json")), ("log", Home("log.jsonl")), ("review", Home("review.json")), ("aiKeys", Home("ai-keys.json")),
             ("backups", Settings.Backups), ("drafts", Home("drafts")), ("downloads", Downloads), ("browser", Home("browser")), ("launcher", Home("launcher")),
             ("installed", Path.Combine(Updates, "toolbars")), ("updaterLog", Path.Combine(Updates, "updater.log")), ("modelCounts", Path.Combine(Updates, "model-health")), ("errorNotes", Path.Combine(Updates, "button-errors")),
             ("updater", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "AEC Toolbar Updater")), ("updaterMine", Path.Combine(Local, "AEC Toolbar Updater")),

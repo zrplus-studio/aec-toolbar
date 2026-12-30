@@ -55,12 +55,22 @@ export interface Assistant {
   name: string;
   /** Who receives the script. */
   sentTo: string;
+  /** For a service, whether a model is chosen. */
   found: boolean;
+  /** app: started on the task. hand: opened, then the person points it at the draft. service: this app asks it and shows the answer. */
+  kind: "app" | "hand" | "service";
+  service?: { address: string; model: string; fixed: boolean; usual: string; hasKey: boolean; here: boolean };
+}
+/** Programs that can open scripts. An empty path is Notepad. */
+export interface Editors {
+  chosen: { name: string; path: string };
+  all: { name: string; path: string }[];
 }
 export interface Started {
   settings: Settings;
   thisPc: string;
   assistants: Assistant[];
+  editors: Editors;
   launcher: boolean;
   links: { website: string; github: string; feedback: string; moreTools: string };
 }
@@ -158,7 +168,10 @@ export interface OfficeView {
 }
 export interface PyRevit {
   installed: string;
-  revit: string[];
+  /** Each Revit on this PC and the pyRevit it loads. No version means none. */
+  revit: { year: string; version: string; path: string }[];
+  /** Which copy an update changes. */
+  updates: "mine" | "everyone";
   revitOpen: boolean;
   copies: { name: string; path: string; version: string; used: boolean; canRemove: boolean }[];
   extensions: { name: string; on: boolean }[];

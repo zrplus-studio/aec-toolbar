@@ -101,7 +101,7 @@ function OldModels({ models, onRemove, onClose }: { models: ModelHistory[]; onRe
   const old = idle(models, months);
   const going = old.filter((m) => !keep.includes(m.id));
   return (
-    <Dialog title="Remove old models" onClose={onClose} actions={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-error" disabled={!going.length} onClick={() => { onRemove(going.map((m) => m.id)); onClose(); }}>{going.length === 1 ? "Remove 1 model" : `Remove ${going.length} models`}</button></>}>
+    <Dialog help="tidy" title="Remove old models" onClose={onClose} actions={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-error" disabled={!going.length} onClick={() => { onRemove(going.map((m) => m.id)); onClose(); }}>{going.length === 1 ? "Remove 1 model" : `Remove ${going.length} models`}</button></>}>
       <p>The app sees syncs and saves, not models that were only opened. Removing deletes the history, and you can't undo it. The models themselves are not touched.</p>
       <label className="flex items-center gap-3">No new counts for<select className="select select-sm w-36" value={months} onChange={(e) => setMonths(+e.target.value)}>{[3, 6, 12, 24].map((n) => <option key={n} value={n}>{n} months</option>)}</select></label>
       {!old.length ? <p>No model has been quiet for that long.</p> : (

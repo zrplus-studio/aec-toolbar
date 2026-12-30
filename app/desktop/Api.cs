@@ -46,7 +46,7 @@ internal sealed class Api(Form window)
         int N(string name) => a.GetProperty(name).GetInt32();
         T J<T>(string name) => a.GetProperty(name).Deserialize<T>(Office.Json)!;
         // Slow jobs that don't touch the open toolbar must not hold up saving it.
-        var alone = !(method.StartsWith("pyrevit") || method is "update" or "products" or "log" or "web" or "aiDraft" or "revitCommands" or "canTest" or "allowTests" or "test" or "stored" or "editing");
+        var alone = !(method.StartsWith("pyrevit") || method is "update" or "products" or "log" or "web" or "aiDraft" or "aiAsk" or "aiStop" or "aiModels" or "revitCommands" or "canTest" or "allowTests" or "test" or "stored" or "editing");
         if (alone) await turn.WaitAsync();
         try
         {
@@ -55,7 +55,7 @@ internal sealed class Api(Form window)
                 case "start":
                     Reader.Locale = PyRevit.Locale();
                     Assistants.Tidy();
-                    return new { version, settings = Settings.Load(), thisPc = Environment.MachineName, assistants = Assistants.List(), launcher = Launcher.IsOn, links = new { website = Link("website"), github = Link("github"), feedback = Link("feedback"), moreTools = Link("moreTools") } };
+                    return new { version, settings = Settings.Load(), thisPc = Environment.MachineName, assistants = Assistants.List(), launcher = Launcher.IsOn, editors = Editors.View(), links = new { website = Link("website"), github = Link("github"), feedback = Link("feedback"), moreTools = Link("moreTools") } };
                 case "settings": return Settings.Change(p => p with { Theme = S("theme"), TextSize = S("textSize"), Ai = B("ai"), Assistant = S("assistant"), HideSuggestion = B("hideSuggestion"), Badges = B("badges"), MoreTools = B("moreTools") });
                 case "forget": return Settings.Change(p => p with { Recent = [.. p.Recent.Where(r => r.Path != S("path"))] });
 
@@ -69,6 +69,8 @@ internal sealed class Api(Form window)
                 case "pickPicture": return PickPicture();
                 case "showFolder": Start("explorer.exe", $"/select,\"{ScriptOrFolder(S("id"))}\""); return null;
                 case "editScript": EditScript(S("id")); return null;
+                case "editor": Editors.Choose(S("path")); return Editors.View();
+                case "pickEditor": if (PickFile("Choose the program that opens scripts", "Programs|*.exe") is not { } exe) return null; Editors.Choose(exe); return Editors.View();
                 case "launcher": await Launcher.Set(B("on")); return null;
                 case "tryInRevit": return await TryInRevit(B("on"));
 
@@ -115,6 +117,10 @@ internal sealed class Api(Form window)
 
                 case "ai": return await Task.Run(() => S("task") == "review" ? Assistants.Review(S("tool"), S("brief"), [.. ToReview().Select(f => f.File)]) : Assistants.Start(S("tool"), S("task"), S("brief"), S("kind"), [.. J<List<string>>("ids").Select(i => Path.Combine(Need(open).Folder, Inside(i))).Where(Directory.Exists)]));
                 case "aiDraft": return Assistants.Look(S("folder"));
+                case "aiAsk": await Services.Ask(S("tool"), S("folder"), S("task"), S("brief")); return Assistants.Look(S("folder"));
+                case "aiStop": Services.Stop(); return null;
+                case "aiService": Services.Set(S("id"), S("address"), S("model"), a.TryGetProperty("key", out var k) ? k.GetString() : null); return Assistants.List();
+                case "aiModels": return await Services.Models(S("id"));
                 case "log": return Settings.Log();
                 case "backups": return open is { } b ? await Task.Run(() => Backups.List(b.Folder, Settings.Backups)) : new List<BackupInfo>();
                 case "editing": return await ImHere(B("unsaved"));
@@ -242,7 +248,7 @@ internal sealed class Api(Form window)
     {
         var file = ScriptOrFolder(id);
         if (Path.GetExtension(file).ToLowerInvariant() is not (".py" or ".cs")) throw new RefusedException("There is no script to edit here.");
-        Start("notepad.exe", $"\"{file}\"");
+        Editors.Open(file);
     }
     private static void Start(string file, string arguments) => Process.Start(new ProcessStartInfo(file, arguments) { UseShellExecute = false })?.Dispose();
 

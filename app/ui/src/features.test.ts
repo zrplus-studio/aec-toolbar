@@ -245,3 +245,13 @@ describe("office PCs", () => {
     expect(sortPcs(rows, "test", false).slice(0, 3).map((r) => r.pc.name)).toEqual(["HVA-WS-01", "HVA-WS-02", "HVA-LT-11"]);
   });
 });
+
+describe("help buttons", () => {
+  it("lead only to topics that exist, with related topics that exist", () => {
+    const code = Object.values(import.meta.glob("./*.tsx", { query: "?raw", import: "default", eager: true }) as Record<string, string>).join("\n");
+    const used = [...code.matchAll(/<HelpLink topic="(\w+)"|\bhelp="(\w+)"/g)].map((m) => m[1] ?? m[2]);
+    expect(used.length).toBeGreaterThan(30);
+    expect(used.filter((id) => !topics.some((t) => t.id === id))).toEqual([]);
+    expect(topics.flatMap((t) => t.related ?? []).filter((id) => !topics.some((t) => t.id === id))).toEqual([]);
+  });
+});

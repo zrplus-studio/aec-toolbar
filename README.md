@@ -26,6 +26,7 @@ The app shows this same list under **About, All features**.
 - Change names, descriptions and icons. Pick a built-in icon or use your own PNG.
 - Make a dark version of an icon in one click.
 - Hide a button from staff without deleting it.
+- Open a script in Notepad, VS Code or another editor you choose.
 - Undo and redo until you save.
 - Keep what the app doesn't recognise, such as comments, unknown settings, extra files and names in other languages.
 
@@ -83,13 +84,15 @@ The app shows this same list under **About, All features**.
 ### Get help from AI, if you want it
 
 - Write, explain, fix or review scripts with the AI tool and account you already have.
-- Works with Claude Code, Codex, Cursor, VS Code, OpenCode and GitHub Copilot.
+- Works with Claude Desktop, Claude Code, Codex, Cursor, VS Code, OpenCode and GitHub Copilot.
+- Or use a model on your own PC with LM Studio, Unsloth Studio or Ollama, or an online one with OpenRouter.
 - AI works on a copy. Your button changes only when you choose to use the draft.
 - Turn AI off in Settings, and everything else still works.
 
 ### Manage pyRevit on your PC
 
-- See your pyRevit version, and install or update it.
+- See your pyRevit version, hear when a new one is out, and install or update it.
+- See which pyRevit each Revit on your PC uses.
 - Clear pyRevit's temporary files when buttons are missing or out of date.
 - Turn extensions on or off, and choose what can be changed from inside Revit.
 - Put a button in Revit that opens this app.
@@ -99,7 +102,7 @@ The app shows this same list under **About, All features**.
 - See everything the app keeps, where it is and how big it is.
 - Clear older backups, AI drafts, installers and the log.
 - Make a support report with names and paths removed.
-- Built-in help for every task, with steps for the page you are on.
+- Built-in help for every task, with steps for the page you are on and ? buttons beside the parts that need explaining.
 - Choose light or dark colours, which the Windows title bar follows, and one of three text sizes.
 
 ## Screenshots
@@ -143,7 +146,7 @@ The set-up script is not signed. To remove the updater from a PC, run the script
 - There is no tracking. Nothing about you, your office or your models is sent to us.
 - PC status, button errors and model counts go to a folder your office owns. Button errors and model health are off until you turn them on. The folder also notes who has the toolbar open in the app, until they close it.
 - The app goes online to look for new pyRevit versions and download them. When web addresses are set in `app/links.json`, it also looks for new versions of itself and a list of our products.
-- AI help sends your script to the AI service you chose, under your own account. You see what it will be told first.
+- AI help sends your script to the AI tool or model you chose, under your own account. You see your request first. Keys for AI services are locked by Windows to your account on your PC.
 
 ## Build it yourself
 
@@ -190,7 +193,7 @@ Ideas, bug reports and code are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 [GPL-3.0](LICENSE). You can use, change and share it, and shared versions must stay open source.
 
-The app uses the [Instrument Sans](licences/instrument-sans.txt) typeface under its own open licence.
+The app also uses .NET, WebView2, YamlDotNet, React, Lucide, daisyUI, Tailwind CSS and the Instrument Sans typeface. Their licences are in [licences](licences) and in the app under **About**.
 
 The AEC Folio name and logo (`app/ui/src/assets/aec-folio.svg`) belong to ZRPlus Studio and are not covered by that licence.
 

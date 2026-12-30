@@ -1,6 +1,8 @@
 import { useState } from "react";
-import type { Assistant, Settings as Prefs } from "./bridge";
+import type { Assistant, Editors, Settings as Prefs } from "./bridge";
+import { AiSettings } from "./AiSettings";
 import { Dialog } from "./Dialog";
+import { HelpLink } from "./Help";
 import { changelog, version } from "./changelog";
 
 export interface Confirmation {
@@ -43,11 +45,11 @@ export function WhatsNew({ onClose }: { onClose(): void }) {
 }
 
 export type Theme = Prefs["theme"];
-export function Settings({ settings: { theme, textSize, ai }, tool, assistants, onChange, launcher, onLauncher, onStored, onClose }: { settings: Prefs; tool: Assistant; assistants: Assistant[]; onChange(s: Partial<Prefs>): void; launcher: boolean; onLauncher(on: boolean): void; onStored(): void; onClose(): void }) {
+export function Settings({ settings: { theme, textSize, ai }, tool, assistants, onAssistants, editors, onEditor, onChange, launcher, onLauncher, onStored, onClose }: { settings: Prefs; tool: Assistant; assistants: Assistant[]; onAssistants(list: Assistant[]): void; editors: Editors; onEditor(path?: string): void; onChange(s: Partial<Prefs>): void; launcher: boolean; onLauncher(on: boolean): void; onStored(): void; onClose(): void }) {
   return (
     <Dialog title="Settings" onClose={onClose} actions={<><button className="btn mr-auto" onClick={onStored}>What this app stores</button><button className="btn" onClick={onClose}>Close</button></>}>
       <div className="grid gap-5 sm:grid-cols-2">
-      <fieldset className="space-y-2"><legend className="mb-2 font-semibold">Text size</legend>
+      <fieldset className="space-y-2"><legend className="mb-2 font-semibold">Text size <HelpLink topic="look" /></legend>
         {([["normal", "Normal"], ["large", "Large"], ["larger", "Larger"]] as const).map(([v, label]) => (
           <label key={v} className="flex gap-3"><input type="radio" name="textSize" className="radio radio-sm" checked={textSize === v} onChange={() => onChange({ textSize: v })} />{label}</label>
         ))}
@@ -59,13 +61,15 @@ export function Settings({ settings: { theme, textSize, ai }, tool, assistants, 
         ))}
       </fieldset>
       </div>
-      <label className="mt-5 flex items-start gap-3"><input type="checkbox" className="toggle toggle-sm mt-0.5" checked={ai} onChange={(e) => onChange({ ai: e.target.checked })} /><span>Offer AI help with scripts<span className="block text-secondary">Uses an AI tool on your PC and your own account. Everything else works without it.</span></span></label>
+      <fieldset className="fieldset mt-5"><legend className="fieldset-legend text-sm">Open scripts in <HelpLink topic="editor" /></legend>
+        <div className="flex flex-wrap gap-2">
+          <select className="select w-full max-w-xs" aria-label="Open scripts in" value={editors.chosen.path} onChange={(e) => onEditor(e.target.value)}>{editors.all.map((e) => <option key={e.path} value={e.path}>{e.name}</option>)}</select>
+          <button className="btn" onClick={() => onEditor()}>Choose another</button>
+        </div>
+      </fieldset>
+      <label className="mt-5 flex items-start gap-3"><input type="checkbox" className="toggle toggle-sm mt-0.5" checked={ai} onChange={(e) => onChange({ ai: e.target.checked })} /><span>Offer AI help with scripts<span className="block text-secondary">Uses an AI program, a model on your PC or an online service you choose. Everything else works without it.</span></span></label>
       {ai && (
-        <fieldset className="fieldset ml-11"><legend className="fieldset-legend text-sm">AI tool</legend>
-          <select className="select w-full max-w-xs" value={tool.id} onChange={(e) => onChange({ assistant: e.target.value })}>
-            {assistants.map((a) => <option key={a.id} value={a.id}>{a.name}{a.found ? "" : " (not on this PC)"}</option>)}
-          </select>
-        </fieldset>
+        <AiSettings tool={tool} assistants={assistants} onChoose={(assistant) => onChange({ assistant })} onAssistants={onAssistants} />
       )}
       <label className="mt-5 flex items-start gap-3"><input type="checkbox" className="toggle toggle-sm mt-0.5" checked={launcher} onChange={(e) => onLauncher(e.target.checked)} /><span>Put a button in my Revit that opens this app<span className="block text-secondary">It goes on the pyRevit tab, on this PC only. Restart Revit to see it.</span></span></label>
     </Dialog>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CircleQuestionMark, Settings as SettingsIcon } from "lucide-react";
 import { badgesFor, diff, find, isButton, oneLine, renameIds, same, update, updateScripts, type RibbonButton, type Toolbar } from "./toolbar";
-import { call, connected, tellUnsaved, type Colleague, type OfficeView, type PyRevit, type ReviewFile, type Session, type Settings as Prefs, type Started } from "./bridge";
+import { call, connected, tellUnsaved, type Colleague, type Editors, type OfficeView, type PyRevit, type ReviewFile, type Session, type Settings as Prefs, type Started } from "./bridge";
 import { readProducts } from "./products";
 import productList from "./products.json";
 import { Home, type Update } from "./Home";
@@ -15,28 +15,28 @@ import { HelpContext, HelpPanel, type Topic } from "./Help";
 import { Tips, tip } from "./Tips";
 import { check } from "./checks";
 import { drawIcon } from "./icons";
-import { readPcs, when, type Audience, type Release } from "./pcs";
+import { readPcs, when, type Audience, type Release, pyrevitState } from "./pcs";
 import { report, type LogEntry } from "./activity";
 import { Ai, type AiSubject, type AiTask } from "./Ai";
 import { Confirm, Feedback, Settings, WhatsNew, type Confirmation } from "./Dialogs";
-import { version } from "./changelog";
 import { ButtonErrors, buttonFor, howOften } from "./ButtonErrors";
 import { Models } from "./Models";
 import { Rules } from "./Rules";
 import { ReviewDialog } from "./Review";
-import { About, Features } from "./About";
+import { About, Features, Licences } from "./About";
 import { Others } from "./Others";
 import { Stored } from "./Stored";
 import { Test } from "./Test";
 import logo from "./assets/logo.svg";
 
 type Screen = "home" | "editor" | "rules" | "publish" | "office" | "models" | "log";
-type Open = { kind: "new" | "setup" | "backups" | "stored" | "about" | "features" | "settings" | "news" | "feedback" | "pyrevit" } | { kind: "ai"; task: AiTask; subjects: AiSubject[]; request?: string } | { kind: "review"; path: string } | { kind: "test"; item: RibbonButton } | { kind: "confirm"; ask: Confirmation } | { kind: "rollback"; release: Release; toolbar: Toolbar } | { kind: "problem"; text: string } | null;
+type Open = { kind: "new" | "setup" | "backups" | "stored" | "about" | "features" | "licences" | "settings" | "news" | "feedback" | "pyrevit" } | { kind: "ai"; task: AiTask; subjects: AiSubject[]; request?: string } | { kind: "review"; path: string } | { kind: "test"; item: RibbonButton } | { kind: "confirm"; ask: Confirmation } | { kind: "rollback"; release: Release; toolbar: Toolbar } | { kind: "problem"; text: string } | null;
 
 const shipped = readProducts(productList);
 const empty: Toolbar = { tabs: [], panels: [], shared: "", rules: [], ownRules: [], health: false, ownHealth: false };
 /** Enough to go back a long way without filling memory. */
 const undoSteps = 200;
+const toTop = () => document.getElementById("page")?.scrollTo(0, 0);
 
 export function App() {
   const [started, setStarted] = useState<Started | null>(null);
@@ -73,16 +73,23 @@ function Main({ started }: { started: Started }) {
   const [others, setOthers] = useState<Colleague[]>([]);
   const savedNow = useRef(true);
   const askWho = useRef(() => {});
-  const [help, setHelp] = useState<{ topic?: Topic } | null>(null);
+  const [help, setHelp] = useState<{ topic?: Topic; inside?: HTMLElement | null } | null>(null);
+  const helpFrom = useMemo(() => ({
+    show: (topic: Topic, inside: HTMLElement | null) => setHelp({ topic, inside }),
+    leave: (dialog: HTMLElement) => setHelp((h) => (h?.inside === dialog ? null : h)),
+  }), []);
+  const [editors, setEditors] = useState(started.editors);
+  const [assistants, setAssistants] = useState(started.assistants);
 
   useEffect(() => {
     call<PyRevit>("pyrevit").then(setPyrevit, (e: Error) => setOpen({ kind: "problem", text: e.message }));
+    call<{ version: string }>("pyrevitNewest", { again: false }).then((n) => setNewest(n.version), () => {});
     call<Update | undefined>("update").then(setUpdateFound, () => {});
     call<unknown>("products").then((p) => { const list = readProducts(p); if (list.length) setProducts(list); }, () => {});
     const f1 = (e: KeyboardEvent) => {
       if (e.key !== "F1") return;
       e.preventDefault();
-      setHelp({});
+      setHelp({ inside: [...document.querySelectorAll<HTMLElement>("dialog[open]")].at(-1) });
     };
     document.addEventListener("keydown", f1);
     return () => document.removeEventListener("keydown", f1);
@@ -170,7 +177,7 @@ function Main({ started }: { started: Started }) {
   const go = (s: Screen) => {
     setScreen(s);
     setPublished(null);
-    window.scrollTo(0, 0);
+    toTop();
     if (s === "log") run(async () => setAppLog(await call("log")));
     if (s === "office" && !newest) call<{ version: string }>("pyrevitNewest", { again: false }).then((n) => setNewest(n.version), () => {});
   };
@@ -229,7 +236,7 @@ function Main({ started }: { started: Started }) {
     const o = await call<OfficeView>("publish", { after: releases[0]?.rev ?? 0, note, audience, badges, moreTools });
     setOffice(o);
     setPublished(o.releases[0]);
-    window.scrollTo(0, 0);
+    toTop();
   }, "Publishing.");
   const setPrefs = (patch: Partial<Prefs>) => {
     const next = { ...settings, ...patch };
@@ -247,14 +254,14 @@ function Main({ started }: { started: Started }) {
     ...(office?.pcs ?? []).flatMap((p) => p.log.map((text) => ({ at: p.seen, where: p.pc, text: text.replace(/^PROBLEM: /, ""), bad: text.startsWith("PROBLEM") }))),
   ].sort((a, b) => b.at.localeCompare(a.at)).map(({ at, ...e }) => ({ ...e, when: when(at) }));
   const names = [started.thisPc, ...pcs.map((p) => p.name), ...releases.map((r) => r.by), ...toolbar.tabs.map((t) => t.name)].filter((n) => !/^pyrevit/i.test(n));
-  const tool = started.assistants.find((a) => a.id === settings.assistant) ?? started.assistants.find((a) => a.found) ?? started.assistants[0];
+  const tool = assistants.find((a) => a.id === settings.assistant) ?? assistants.find((a) => a.found) ?? assistants[0];
   const live = releases.find((r) => r.audience === "everyone");
   const reading = open?.kind === "review" ? files?.find((f) => f.path === open.path) : undefined;
   const isScript = (f: ReviewFile) => { const item = find(toolbar, f.item)?.item; return !!item && isButton(item) && (item.kind === "python" || item.kind === "csharp"); };
 
   return (
-    <HelpContext.Provider value={(topic) => setHelp({ topic })}>
-    <div className={`flex min-h-screen flex-col ${help ? "min-[1400px]:pr-96" : ""}`} inert={!!busy}>
+    <HelpContext.Provider value={helpFrom}>
+    <div className={`flex h-screen flex-col ${help ? "min-[1400px]:pr-96" : ""}`} inert={!!busy}>
       <header className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-bar-line bg-bar px-4 py-2">
         <span className="font-head flex items-center gap-2 text-xl"><img src={logo} alt="" width={24} height={24} /> AEC Toolbar</span>
         <nav className="flex gap-1" aria-label="Main">
@@ -272,14 +279,15 @@ function Main({ started }: { started: Started }) {
       </header>
 
       {(screen === "editor" || screen === "rules" || screen === "publish") && <Others others={others} />}
-      <div className="flex-1">
+      {/* Only this part scrolls, so the bars above and below reach both edges of the window. */}
+      <div id="page" className="scroll-body min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
         {screen === "home" && (
-          <Home recent={settings.recent} current={session ? { path: session.path, revision: live?.rev ?? 0, changes: changes.length } : undefined} products={products} pyrevit={pyrevit?.installed} update={updateFound}
+          <Home recent={settings.recent} current={session ? { path: session.path, revision: live?.rev ?? 0, changes: changes.length } : undefined} products={products} pyrevit={pyrevit?.installed} newest={newest} behind={pyrevit && pyrevitState(pyrevit.installed) === "ok" ? [...new Set(pyrevit.revit.filter((r) => r.version && pyrevitState(r.version) === "old").map((r) => r.year))] : []} update={updateFound}
             onManage={() => run(async () => { setPyrevit(await call<PyRevit>("pyrevit")); setOpen({ kind: "pyrevit" }); })} onOpen={() => load("open")} onOpenPath={(path) => (path === session?.path ? go("editor") : load("openPath", { path }))}
             onForget={(path) => run(async () => setSettings(await call<Prefs>("forget", { path })))} onNew={() => setOpen({ kind: "new" })} />
         )}
         {screen === "editor" && session && (
-          <Editor toolbar={toolbar} saved={saved} canUndo={history.past.length > 0} canRedo={history.future.length > 0} selected={selected} onSelect={setSelected} onChange={change}
+          <Editor scriptEditor={editors.chosen.name} toolbar={toolbar} saved={saved} canUndo={history.past.length > 0} canRedo={history.future.length > 0} selected={selected} onSelect={setSelected} onChange={change}
             onUndo={() => step("past")} onRedo={() => step("future")} onSave={() => run(async () => { await save(); }, "Saving.")} dark={darkRevit} onDark={setDarkRevit} badges={marks} onBackups={() => setOpen({ kind: "backups" })} onRun={run} problems={session.problems}
             inRevit={session.inRevit} onTry={() => confirm(session.inRevit
               ? { title: "Stop showing this toolbar in your Revit?", body: "pyRevit on this PC stops looking in its folder. Nothing is deleted, and office PCs are not affected.", yes: "Stop showing it", onYes: () => tryIt(false) }
@@ -313,18 +321,15 @@ function Main({ started }: { started: Started }) {
 
       <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-neutral px-4 py-2 text-xs text-neutral-content">
         <span className="mr-auto break-all">{session?.path}</span>
-        <button className="link" onClick={() => setOpen({ kind: "stored" })}>What this app stores</button>
-        {started.links.website && <a className="link" href={started.links.website} target="_blank" rel="noreferrer">Website</a>}
         {started.links.github && <a className="link" href={started.links.github} target="_blank" rel="noreferrer">GitHub</a>}
         <button className="link" onClick={() => setOpen({ kind: "about" })}>About</button>
-        <button className="link" onClick={() => setOpen({ kind: "news" })}>Version {version}</button>
         <button className="link" onClick={() => run(async () => { setAppLog(await call("log")); setOpen({ kind: "feedback" }); })}>Send feedback</button>
       </footer>
 
       {open?.kind === "rollback" && (
-        <Dialog title={`Roll back to revision ${open.release.rev}?`} onClose={close} actions={<>
+        <Dialog help="rollback" title={`Roll back to revision ${open.release.rev}?`} onClose={close} actions={<>
           <button className="btn" onClick={close}>Keep the current one</button>
-          <button className="btn btn-primary" onClick={() => { const { rev } = open.release; close(); run(async () => { const o = await call<OfficeView>("rollBack", { rev, after: releases[0].rev }); setOffice(o); setPublished(o.releases[0]); window.scrollTo(0, 0); }, "Rolling back."); }}>Roll back everyone</button>
+          <button className="btn btn-primary" onClick={() => { const { rev } = open.release; close(); run(async () => { const o = await call<OfficeView>("rollBack", { rev, after: releases[0].rev }); setOffice(o); setPublished(o.releases[0]); toTop(); }, "Rolling back."); }}>Roll back everyone</button>
         </>}>
           <p>Revision {open.release.rev} is published again as revision {releases[0].rev + 1}. PCs pick it up at the next sign-in, and it shows in Revit the next time Revit starts.</p>
           {diff(office?.latest ?? empty, open.toolbar).length > 0 ? <><p>For staff, this means:</p>
@@ -335,7 +340,7 @@ function Main({ started }: { started: Started }) {
       {open?.kind === "setup" && <SetUp folder={office?.folder ?? ""} onClose={close} />}
       {open?.kind === "new" && <NewToolbar onClose={close} onCreate={(name) => { close(); load("create", { name }); }} />}
       {open?.kind === "backups" && session && (
-        <Dialog title="Backups" onClose={close} actions={<button className="btn" onClick={close}>Close</button>}>
+        <Dialog help="backups" title="Backups" onClose={close} actions={<button className="btn" onClick={close}>Close</button>}>
           <p>A copy is kept before every save. Restoring replaces your toolbar straight away. What you have now is kept as a backup too.</p>
           {!session.backups.length && <p>There are no backups yet. The first one is made when you save.</p>}
           <ul className="max-h-80 divide-y divide-base-200 overflow-y-auto">
@@ -348,16 +353,17 @@ function Main({ started }: { started: Started }) {
           </ul>
         </Dialog>
       )}
-      {help && <HelpPanel topic={help.topic} page={screen} hasToolbar={!!session} onTopic={(topic) => setHelp({ topic })} onGo={(to) => (to === "settings" || to === "stored" ? setOpen({ kind: to }) : go(to))} onClose={() => setHelp(null)} />}
-      {open?.kind === "settings" && <Settings tool={tool} assistants={started.assistants} settings={settings} onChange={setPrefs} launcher={launcher} onStored={() => setOpen({ kind: "stored" })} onLauncher={(on) => run(async () => { await call("launcher", { on }); setLauncher(on); })} onClose={close} />}
+      {help && <HelpPanel topic={help.topic} inside={help.inside} page={screen} hasToolbar={!!session} onTopic={(topic) => setHelp((h) => ({ ...h, topic }))} onGo={(to) => { if (to === "settings" || to === "stored") return setOpen({ kind: to }); if (help.inside) close(); go(to); }} onClose={() => setHelp(null)} />}
+      {open?.kind === "settings" && <Settings tool={tool} assistants={assistants} onAssistants={setAssistants} editors={editors} onEditor={(path) => run(async () => { const e = await (path === undefined ? call<Editors | undefined>("pickEditor") : call<Editors>("editor", { path })); if (e) setEditors(e); })} settings={settings} onChange={setPrefs} launcher={launcher} onStored={() => setOpen({ kind: "stored" })} onLauncher={(on) => run(async () => { await call("launcher", { on }); setLauncher(on); })} onClose={close} />}
       {open?.kind === "stored" && <Stored onClose={close} onCleared={() => { run(async () => { setAppLog(await call("log")); if (session) setSession({ ...session, backups: (await call<Session["backups"]>("backups")) }); }); }} />}
       {open?.kind === "pyrevit" && pyrevit && <ManagePyrevit status={pyrevit} onStatus={setPyrevit} onClose={close} />}
-      {open?.kind === "about" && <About links={started.links} onNews={() => setOpen({ kind: "news" })} onFeatures={() => setOpen({ kind: "features" })} onClose={close} />}
+      {open?.kind === "about" && <About links={started.links} onNews={() => setOpen({ kind: "news" })} onFeatures={() => setOpen({ kind: "features" })} onStored={() => setOpen({ kind: "stored" })} onLicences={() => setOpen({ kind: "licences" })} onClose={close} />}
+      {open?.kind === "licences" && <Licences onClose={close} />}
       {open?.kind === "features" && <Features onClose={close} />}
       {open?.kind === "news" && <WhatsNew onClose={close} />}
       {open?.kind === "feedback" && <Feedback report={report(log, names)} page={started.links.feedback} onClose={close} />}
       {open?.kind === "test" && (
-        <Dialog title={`Test ${oneLine(open.item.name)}`} onClose={close} actions={<button className="btn" onClick={close}>Close</button>}>
+        <Dialog help="test" title={`Test ${oneLine(open.item.name)}`} onClose={close} actions={<button className="btn" onClick={close}>Close</button>}>
           <Test id={open.item.id} onFix={settings.ai ? (request) => setOpen({ kind: "ai", task: "fix", subjects: [subject(open.item)], request }) : undefined} />
         </Dialog>
       )}
@@ -366,7 +372,7 @@ function Main({ started }: { started: Started }) {
           onResult={(test) => { if (["passed", "failed", "window", "undo"].includes(test.state)) setFiles((all) => all?.map((f) => (f.path === reading.path ? { ...f, test } : f)) ?? null); }}
           onFix={settings.ai && isScript(reading) ? (request) => setOpen({ kind: "ai", task: "fix", subjects: [subject(find(toolbar, reading.item)!.item as RibbonButton)], request }) : undefined} />
       )}
-      {open?.kind === "ai" && <Ai request={open.request} task={open.task} subjects={open.subjects} tool={tool} onClose={close} onUse={(source, target) => { change(update(toolbar, open.subjects[0].id, { source, target, starter: false, fileVersion: `draft ${Date.now()}` })); close(); }} />}
+      {open?.kind === "ai" && <Ai request={open.request} task={open.task} subjects={open.subjects} tool={tool} onSettings={() => setOpen({ kind: "settings" })} onClose={close} onUse={(source, target) => { change(update(toolbar, open.subjects[0].id, { source, target, starter: false, fileVersion: `draft ${Date.now()}` })); close(); }} />}
       {open?.kind === "confirm" && <Confirm key={open.ask.title} {...open.ask} onClose={() => setOpen((o) => (o?.kind === "confirm" && o.ask === open.ask ? null : o))} />}
       {open?.kind === "problem" && <Dialog key={open.text} title="That didn't work" onClose={close} actions={<><button className="btn" onClick={close}>Close</button>{session && open.text.includes("Open it again") && <button className="btn btn-primary" onClick={() => { close(); load("openPath", { path: session.path }); }}>Open it again</button>}</>}><p className="break-words">{open.text}</p></Dialog>}
       <Tips />
@@ -393,7 +399,7 @@ function Waiting({ onAgain, onFolder }: { onAgain(): void; onFolder(): void }) {
 function NewToolbar({ onCreate, onClose }: { onCreate(name: string): void; onClose(): void }) {
   const [name, setName] = useState("");
   return (
-    <Dialog title="New toolbar" onClose={onClose} actions={<>
+    <Dialog help="start" title="New toolbar" onClose={onClose} actions={<>
       <button className="btn" onClick={onClose}>Cancel</button>
       <button className="btn btn-primary" disabled={!name.trim()} onClick={() => onCreate(name)}>Choose where to keep it</button>
     </>}>
@@ -417,7 +423,7 @@ function SetUp({ folder, onClose }: { folder: string; onClose(): void }) {
   const [problem, setProblem] = useState("");
   const create = () => call<string | undefined>("setUpScript", { pyrevit: withPyrevit }).then((f) => { setDone(f ?? ""); setProblem(""); }, (e: Error) => setProblem(e.message));
   return (
-    <Dialog title="Set up office PCs" onClose={onClose} actions={<>
+    <Dialog help="setup" title="Set up office PCs" onClose={onClose} actions={<>
       <button className="btn" onClick={onClose}>{done ? "Close" : "Cancel"}</button>
       <button className="btn btn-primary" onClick={create}>Create install script</button>
     </>}>
