@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>AecToolbar.Core</AssemblyName>
+    <RootNamespace>AecToolbar.Core</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../rules/pyrevit-7.2.json" LogicalName="rules.json" />
+    <EmbeddedResource Include="setup.ps1" LogicalName="setup.ps1" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+  </ItemGroup>
+</Project>

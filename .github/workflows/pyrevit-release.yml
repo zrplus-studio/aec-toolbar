@@ -1,0 +1,37 @@
+name: Check for a new pyRevit release
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Open an issue if there is a release we have not checked
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          checked=$(tr -d '[:space:]' < rules/latest-checked.txt)
+          tag=$(gh api repos/pyrevitlabs/pyRevit/releases/latest --jq .tag_name)
+          latest=$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' <<< "$tag" | head -1)
+          [ -n "$latest" ] || { echo "Could not read a version from '$tag'"; exit 1; }
+          newest=$(printf '%s\n%s\n' "$checked" "$latest" | sort -V | tail -1)
+          if [ "$newest" = "$checked" ]; then echo "pyRevit $latest is already checked."; exit 0; fi
+          title="Check pyRevit $latest"
+          if gh issue list --state all --limit 500 --json title --jq '.[].title' | grep -Fxq "$title"; then echo "Issue already exists."; exit 0; fi
+          gh issue create --title "$title" --body "pyRevit $latest is out. We last checked $checked.
+
+          - [ ] Read the [release notes](https://github.com/pyrevitlabs/pyRevit/releases/latest)
+          - [ ] Compare the extension parser and bundle types with \`rules/\`
+          - [ ] Add a new rules file if anything changed
+          - [ ] Open, save and reload a sample toolbar
+          - [ ] Update \`rules/latest-checked.txt\`"
