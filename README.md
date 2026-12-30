@@ -104,6 +104,7 @@ The app shows this same list under **About, All features**.
 - Make a support report with names and paths removed.
 - Built-in help for every task, with steps for the page you are on and ? buttons beside the parts that need explaining.
 - Choose light or dark colours, which the Windows title bar follows, and one of three text sizes.
+- The window opens where you left it, at the same size.
 
 ## Screenshots
 
@@ -182,6 +183,8 @@ AEC Toolbar is made by ZRPlus Studio. It is free and supported by our other prod
 - a card on the home screen
 - one suggestion after publishing, which you can turn off for good
 - a "More tools" button in your office toolbar, which you can hide
+
+You can also support it with a donation on [Ko-fi](https://ko-fi.com/zrplus_studio). Every feature stays free either way.
 
 There are no pop-ups. The product list contains only text, images and links.
 

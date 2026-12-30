@@ -23,14 +23,14 @@ import { ButtonErrors, buttonFor, howOften } from "./ButtonErrors";
 import { Models } from "./Models";
 import { Rules } from "./Rules";
 import { ReviewDialog } from "./Review";
-import { About, Features, Licences } from "./About";
+import { About, canDonate, Donate, Features, Licences } from "./About";
 import { Others } from "./Others";
 import { Stored } from "./Stored";
 import { Test } from "./Test";
 import logo from "./assets/logo.svg";
 
 type Screen = "home" | "editor" | "rules" | "publish" | "office" | "models" | "log";
-type Open = { kind: "new" | "setup" | "backups" | "stored" | "about" | "features" | "licences" | "settings" | "news" | "feedback" | "pyrevit" } | { kind: "ai"; task: AiTask; subjects: AiSubject[]; request?: string } | { kind: "review"; path: string } | { kind: "test"; item: RibbonButton } | { kind: "confirm"; ask: Confirmation } | { kind: "rollback"; release: Release; toolbar: Toolbar } | { kind: "problem"; text: string } | null;
+type Open = { kind: "new" | "setup" | "backups" | "stored" | "about" | "donate" | "features" | "licences" | "settings" | "news" | "feedback" | "pyrevit" } | { kind: "ai"; task: AiTask; subjects: AiSubject[]; request?: string } | { kind: "review"; path: string } | { kind: "test"; item: RibbonButton } | { kind: "confirm"; ask: Confirmation } | { kind: "rollback"; release: Release; toolbar: Toolbar } | { kind: "problem"; text: string } | null;
 
 const shipped = readProducts(productList);
 const empty: Toolbar = { tabs: [], panels: [], shared: "", rules: [], ownRules: [], health: false, ownHealth: false };
@@ -323,6 +323,7 @@ function Main({ started }: { started: Started }) {
         <span className="mr-auto break-all">{session?.path}</span>
         {started.links.github && <a className="link" href={started.links.github} target="_blank" rel="noreferrer">GitHub</a>}
         <button className="link" onClick={() => setOpen({ kind: "about" })}>About</button>
+        {canDonate(started.links) && <button className="link" onClick={() => setOpen({ kind: "donate" })}>Donate</button>}
         <button className="link" onClick={() => run(async () => { setAppLog(await call("log")); setOpen({ kind: "feedback" }); })}>Send feedback</button>
       </footer>
 
@@ -357,7 +358,8 @@ function Main({ started }: { started: Started }) {
       {open?.kind === "settings" && <Settings tool={tool} assistants={assistants} onAssistants={setAssistants} editors={editors} onEditor={(path) => run(async () => { const e = await (path === undefined ? call<Editors | undefined>("pickEditor") : call<Editors>("editor", { path })); if (e) setEditors(e); })} settings={settings} onChange={setPrefs} launcher={launcher} onStored={() => setOpen({ kind: "stored" })} onLauncher={(on) => run(async () => { await call("launcher", { on }); setLauncher(on); })} onClose={close} />}
       {open?.kind === "stored" && <Stored onClose={close} onCleared={() => { run(async () => { setAppLog(await call("log")); if (session) setSession({ ...session, backups: (await call<Session["backups"]>("backups")) }); }); }} />}
       {open?.kind === "pyrevit" && pyrevit && <ManagePyrevit status={pyrevit} onStatus={setPyrevit} onClose={close} />}
-      {open?.kind === "about" && <About links={started.links} onNews={() => setOpen({ kind: "news" })} onFeatures={() => setOpen({ kind: "features" })} onStored={() => setOpen({ kind: "stored" })} onLicences={() => setOpen({ kind: "licences" })} onClose={close} />}
+      {open?.kind === "about" && <About links={started.links} onDonate={() => setOpen({ kind: "donate" })} onNews={() => setOpen({ kind: "news" })} onFeatures={() => setOpen({ kind: "features" })} onStored={() => setOpen({ kind: "stored" })} onLicences={() => setOpen({ kind: "licences" })} onClose={close} />}
+      {open?.kind === "donate" && <Donate links={started.links} onClose={close} />}
       {open?.kind === "licences" && <Licences onClose={close} />}
       {open?.kind === "features" && <Features onClose={close} />}
       {open?.kind === "news" && <WhatsNew onClose={close} />}

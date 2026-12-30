@@ -72,7 +72,7 @@ export interface Started {
   assistants: Assistant[];
   editors: Editors;
   launcher: boolean;
-  links: { website: string; github: string; feedback: string; moreTools: string };
+  links: { website: string; github: string; feedback: string; moreTools: string; sponsors: string; kofi: string };
 }
 export interface Session {
   path: string;

@@ -119,6 +119,8 @@ export const groups = [
     { id: "stored", title: "See or remove what the app stores", find: "data files folder uninstall delete clean space", at: "stored", related: ["tidy", "privacy"],
       steps: ["Click About at the bottom of the window, then What this app stores. It is in Settings too.", "Find the file or folder. You see its size and what it is for.", "Clear older backups, AI drafts, installers and the log there."],
       notes: ["The same page has the steps to remove the app from a PC."] },
+    { id: "donate", title: "Support this app", find: "donate donation money ko-fi kofi github sponsors pay free cost price", related: ["report"],
+      notes: ["AEC Toolbar is free, and every feature stays free whether you donate or not.", "To donate, click Donate at the bottom of the window. Your browser opens, and you pay on that website, not in the app.", "Telling us what works and what doesn't helps too. Click Send feedback at the bottom."] },
     { id: "report", title: "Send a support report", find: "log problem bug feedback contact", at: "log", related: ["stored"],
       steps: ["Open Log and click Make support report.", "Read it. Names, paths and links are removed.", "Copy it into a support request."],
       notes: ["The app never sends it for you."] },

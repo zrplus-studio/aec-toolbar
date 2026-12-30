@@ -7,7 +7,7 @@ import { features } from "./featureList";
 import { licenceText, parts, type Part } from "./licences";
 
 /** The addresses come from app/links.json. An empty one is left out. */
-export function About({ links, onNews, onFeatures, onStored, onLicences, onClose }: { links: Started["links"]; onNews(): void; onFeatures(): void; onStored(): void; onLicences(): void; onClose(): void }) {
+export function About({ links, onNews, onFeatures, onStored, onLicences, onDonate, onClose }: { links: Started["links"]; onNews(): void; onFeatures(): void; onStored(): void; onLicences(): void; onDonate(): void; onClose(): void }) {
   const pages = [["Website", links.website], ["Source code on GitHub", links.github]].filter(([, url]) => url);
   return (
     <Dialog title="About AEC Toolbar" onClose={onClose} actions={<><button className="btn" onClick={onFeatures}>All features</button><button className="btn" onClick={onNews}>What's new</button><button className="btn mr-auto" onClick={onStored}>What this app stores</button><button className="btn" onClick={onClose}>Close</button></>}>
@@ -17,9 +17,26 @@ export function About({ links, onNews, onFeatures, onStored, onLicences, onClose
       </div>
       <p>A free app for offices to edit, publish and roll back their own pyRevit toolbars.</p>
       {pages.length > 0 && <ul className="space-y-1">{pages.map(([name, url]) => <li key={name}><a className="link" href={url} target="_blank" rel="noreferrer">{name}</a></li>)}</ul>}
+      {canDonate(links) && <p>It is free to use. <button className="link" onClick={onDonate}>Donate to support it</button></p>}
       <p>It is open source under the GPL-3.0 licence. You can use, change and share it, and shared versions must stay open source.</p>
       <p>It also uses open source work by other people. <button className="link" onClick={onLicences}>See their licences</button></p>
       <p className="text-secondary">Autodesk and Revit are registered trademarks of Autodesk, Inc. This app is independent of Autodesk and of the pyRevit team.</p>
+    </Dialog>
+  );
+}
+
+export const canDonate = (links: Started["links"]) => !!(links.sponsors || links.kofi);
+
+/** Opened only when someone asks for it. The payment happens on the other website, never in the app. */
+export function Donate({ links, onClose }: { links: Started["links"]; onClose(): void }) {
+  const ways = [["Ko-fi", links.kofi, "Give once or every month."], ["GitHub Sponsors", links.sponsors, "Give through your GitHub account."]].filter(([, url]) => url);
+  return (
+    <Dialog title="Support AEC Toolbar" onClose={onClose} actions={<button className="btn" onClick={onClose}>Close</button>}>
+      <p>AEC Toolbar is free, and every feature stays free whether you donate or not. If it saves your office time, a donation helps pay for the work on it.</p>
+      <ul className="space-y-2">{ways.map(([name, url, what]) => (
+        <li key={name} className="flex flex-wrap items-center gap-3 rounded-box bg-base-200 p-4"><div className="mr-auto"><strong>{name}</strong><span className="block text-secondary">{what}</span></div><a className="btn btn-sm" href={url} target="_blank" rel="noreferrer">Donate on {name}</a></li>
+      ))}</ul>
+      <p className="text-secondary">This opens in your browser. The app never sees your payment details or whether you donated.</p>
     </Dialog>
   );
 }

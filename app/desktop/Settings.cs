@@ -20,6 +20,8 @@ public sealed record Preferences
     public bool MoreTools { get; init; } = true;
     /// <summary>The program that opens scripts. Empty means Notepad.</summary>
     public string Editor { get; init; } = "";
+    /// <summary>Null until the window has been closed once.</summary>
+    public WindowPlace? Window { get; init; }
     public List<Recent> Recent { get; init; } = [];
     /// <summary>Keys are not kept here. See Services.cs.</summary>
     public Dictionary<string, ServiceChoice> Services { get; init; } = [];

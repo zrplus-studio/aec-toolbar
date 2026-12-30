@@ -16,7 +16,7 @@ export const groups: { title: string; places: Record<string, Meaning> }[] = [
     title: "This app, on this PC",
     places: {
       app: { name: "The app itself", what: "The program. It keeps none of your work here." },
-      settings: { name: "Settings", what: "Your choices, the AI models you chose, and the toolbars you opened. Small files beside it note the newest versions found online." },
+      settings: { name: "Settings", what: "Your choices, the AI models you chose, where the window was, and the toolbars you opened. Small files beside it note the newest versions found online." },
       log: { name: "Log", what: "The last 500 things you did in the app.", clear: { button: "Clear", title: "Clear the log?", yes: "Clear the log", body: "The list on the Log screen from this app is deleted. You can't undo this." } },
       review: { name: "Scripts you read and tested", what: "Marks only, not the scripts." },
       aiKeys: { name: "Keys for AI services", what: "Locked by Windows, so only your account on this PC can read them. Remove one in Settings." },

@@ -55,7 +55,7 @@ internal sealed class Api(Form window)
                 case "start":
                     Reader.Locale = PyRevit.Locale();
                     Assistants.Tidy();
-                    return new { version, settings = Settings.Load(), thisPc = Environment.MachineName, assistants = Assistants.List(), launcher = Launcher.IsOn, editors = Editors.View(), links = new { website = Link("website"), github = Link("github"), feedback = Link("feedback"), moreTools = Link("moreTools") } };
+                    return new { version, settings = Settings.Load(), thisPc = Environment.MachineName, assistants = Assistants.List(), launcher = Launcher.IsOn, editors = Editors.View(), links = new { website = Link("website"), github = Link("github"), feedback = Link("feedback"), moreTools = Link("moreTools"), sponsors = Link("sponsors"), kofi = Link("kofi") } };
                 case "settings": return Settings.Change(p => p with { Theme = S("theme"), TextSize = S("textSize"), Ai = B("ai"), Assistant = S("assistant"), HideSuggestion = B("hideSuggestion"), Badges = B("badges"), MoreTools = B("moreTools") });
                 case "forget": return Settings.Change(p => p with { Recent = [.. p.Recent.Where(r => r.Path != S("path"))] });
 

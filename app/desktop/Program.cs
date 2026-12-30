@@ -42,6 +42,13 @@ internal sealed class Window : Form
         ClientSize = new(1280, 860);
         MinimumSize = new(640, 480);
         StartPosition = FormStartPosition.CenterScreen;
+        if (Settings.Load().Window is { } last && last.Fit(Screen.AllScreens.Select(s => s.WorkingArea), MinimumSize) is { } place)
+        {
+            StartPosition = FormStartPosition.Manual;
+            Bounds = place;
+            // Moving to a screen with a different scale resizes the window, so set the size again once it is there.
+            Load += (_, _) => { Bounds = place; if (last.Maximized) WindowState = FormWindowState.Maximized; };
+        }
         api = new(this);
         Controls.Add(view);
         TitleBar.Colour(this, Settings.Load().Theme);
@@ -54,7 +61,15 @@ internal sealed class Window : Form
         {
             if (unsaved && e.CloseReason == CloseReason.UserClosing)
                 e.Cancel = MessageBox.Show(this, "Your toolbar has changes you have not saved. Close without saving?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.No;
+            if (!e.Cancel) RememberPlace();
         };
+    }
+
+    private void RememberPlace()
+    {
+        // Never worth stopping the app from closing.
+        try { var place = WindowPlace.Of(this); Settings.Change(p => p with { Window = place }); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     private async Task Start()

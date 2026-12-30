@@ -16,6 +16,8 @@ The first version. Edit your own toolbars, publish them to the office, and see h
 - See which office PCs are up to date, and update pyRevit on them.
 - Update, repair and manage pyRevit on your own PC. Home tells you when a new version is out, and Manage lists which pyRevit each Revit uses.
 - Try your toolbar in Revit on your PC before you publish.
+- The window opens where you left it, at the same size.
+- Donate from the bottom of the window if you would like to support the app. Everything stays free.
 - Get help from Claude on a copy of a button, using your own account.
 - Read exactly what changed in each script before you publish, with risky lines pointed out. Changed scripts must be read first.
 - Test a Python script in your open model. pyRevit then undoes its changes to the model.
