@@ -8,6 +8,7 @@ The planning notes are only on the owner's PC and are kept out of this public re
 
 - Read `docs/BRIEF.md` first: it is the owner's brief and sets the order of work.
 - `docs/RESEARCH.md` has checked pyRevit facts, what was and was not tested, and proposed changes. Proposed changes are not agreed until the owner says so.
+- `docs/TODO.md` lists what is left before and after the release. Tick things off as they are done.
 - `docs/IDEAS.md` ranks feature ideas. The version 1 list is agreed; the rest is not.
 
 ## Standing rules

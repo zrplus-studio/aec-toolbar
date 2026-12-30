@@ -147,7 +147,7 @@ The set-up script is not signed. To remove the updater from a PC, run the script
 
 - There is no tracking. Nothing about you, your office or your models is sent to us.
 - PC status, button errors and model counts go to a folder your office owns. Button errors and model health are off until you turn them on. The folder also notes who has the toolbar open in the app, until they close it.
-- The app goes online to look for new pyRevit versions and download them. When web addresses are set in `app/links.json`, it also looks for new versions of itself and a list of our products.
+- The app goes online to look for new pyRevit versions and download them, and once a day asks GitHub whether there is a new version of itself. If a web address is set for it in `app/links.json`, it also looks for a list of our products. Send feedback opens a public GitHub page in your browser, and you press Submit there.
 - AI help sends your script to the AI tool or model you chose, under your own account. You see your request first. Keys for AI services are locked by Windows to your account on your PC.
 
 ## Build it yourself

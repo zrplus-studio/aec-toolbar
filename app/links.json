@@ -4,8 +4,8 @@
   "github": "https://github.com/zrplus-studio/aec-toolbar",
   "sponsors": "",
   "kofi": "https://ko-fi.com/zrplus_studio",
-  "updates": "",
-  "feedback": "",
+  "updates": "https://api.github.com/repos/zrplus-studio/aec-toolbar/releases/latest",
+  "feedback": "https://github.com/zrplus-studio/aec-toolbar/issues/new",
   "moreTools": "",
   "products": ""
 }
