@@ -175,6 +175,13 @@ export function find(t: Toolbar, id: string) {
   return undefined;
 }
 
+/** The pulldown whose menu shows this item: the item itself, or the one it is in. Empty if staff can't see it. */
+export function menuFor(t: Toolbar, id: string): string {
+  const f = find(t, id);
+  if (!f || f.hidden) return "";
+  return f.item.kind === "pulldown" ? id : f.kind === "pulldown" ? f.owner : "";
+}
+
 /** pyRevit stacks need two or three items: a stack of one becomes a normal button, an empty one goes. */
 function tidyStack(t: Toolbar, from: List) {
   if (from.kind !== "stack" || from.store) return;

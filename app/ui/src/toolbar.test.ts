@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { badgesFor, canPlace, canStack, diff, find, stackOnto, hide, insert, isGroup, move, movePanel, remove, renameIds, same, show, stackWithNext, targetProblem, update, updatePanel, updateScripts, type RibbonButton, type Toolbar } from "./toolbar";
+import { badgesFor, canPlace, canStack, diff, find, stackOnto, hide, insert, isGroup, menuFor, move, movePanel, remove, renameIds, same, show, stackWithNext, targetProblem, update, updatePanel, updateScripts, type RibbonButton, type Toolbar } from "./toolbar";
 import { readProducts } from "./products";
 
 const b = (id: string): RibbonButton => ({ id, name: id.toUpperCase(), kind: "python", tip: "", icon: "X", target: "script.py", fileVersion: "1" });
@@ -36,6 +36,17 @@ describe("editing", () => {
   });
   it("turns a stack of one back into a button", () => {
     expect(ids(remove(bar(), "d"))).toEqual(["a", "b", "c", "e"]);
+  });
+  it("moves buttons into, within and out of a pulldown", () => {
+    const inside = (t: Toolbar) => { const i = find(t, "pd")!.item; return isGroup(i) ? i.items.map((x) => x.id) : []; };
+    const two = move(bar(), "a", { parentId: "pd", index: 0 });
+    expect(inside(two)).toEqual(["a", "f"]);
+    expect(inside(move(two, "a", { parentId: "pd", index: 2 }))).toEqual(["f", "a"]);
+    const out = move(two, "f", { parentId: "p1", index: 0 });
+    expect([inside(out), ids(out)[0]]).toEqual([["a"], "f"]);
+  });
+  it("finds the menu that shows a button", () => {
+    expect(["pd", "f", "a", "d", "h", "nope"].map((id) => menuFor(bar(), id))).toEqual(["pd", "pd", "", "", "", ""]);
   });
   it("refuses a pulldown inside itself or a stack inside a pulldown", () => {
     expect(canPlace(bar(), find(bar(), "pd")!.item, "pd")).toBe(false);

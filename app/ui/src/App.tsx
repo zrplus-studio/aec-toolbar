@@ -200,9 +200,11 @@ function Main({ started }: { started: Started }) {
     if (s.office) readOffice().catch((e: Error) => setOpen({ kind: "problem", text: e.message }));
   };
   const load = (method: string, args = {}) => {
-    const go = () => run(async () => opened(await call<Session | undefined>(method, args)), "Opening the toolbar.");
-    if (saved) go();
-    else confirm({ title: "Open another toolbar without saving?", body: "Your unsaved changes to this toolbar will be lost.", yes: "Open without saving", loses: true, onYes: go });
+    const go = (first?: () => Promise<unknown>) => run(async () => { await first?.(); await opened(await call<Session | undefined>(method, args)); }, "Opening the toolbar.");
+    if (saved) return go();
+    // Opening the same one again means its files changed, so a save would be refused.
+    const again = "path" in args && args.path === session?.path;
+    confirm({ title: again ? "Open this toolbar again?" : "Save this toolbar first?", body: "It has changes you have not saved. If you open without saving, they will be lost.", yes: "Open without saving", loses: true, onYes: () => go(), other: again ? undefined : { label: "Save and open", run: () => go(save) } });
   };
   const save = async (): Promise<{ toolbar: Toolbar; latest?: Toolbar }> => {
     if (saved) return { toolbar, latest: office?.latest };
@@ -287,7 +289,7 @@ function Main({ started }: { started: Started }) {
             onForget={(path) => run(async () => setSettings(await call<Prefs>("forget", { path })))} onNew={() => setOpen({ kind: "new" })} />
         )}
         {screen === "editor" && session && (
-          <Editor scriptEditor={editors.chosen.name} toolbar={toolbar} saved={saved} canUndo={history.past.length > 0} canRedo={history.future.length > 0} selected={selected} onSelect={setSelected} onChange={change}
+          <Editor path={session.path} toolbars={settings.recent} onToolbar={(path) => load("openPath", { path })} scriptEditor={editors.chosen.name} toolbar={toolbar} saved={saved} canUndo={history.past.length > 0} canRedo={history.future.length > 0} selected={selected} onSelect={setSelected} onChange={change}
             onUndo={() => step("past")} onRedo={() => step("future")} onSave={() => run(async () => { await save(); }, "Saving.")} dark={darkRevit} onDark={setDarkRevit} badges={marks} onBackups={() => setOpen({ kind: "backups" })} onRun={run} problems={session.problems}
             inRevit={session.inRevit} onTry={() => confirm(session.inRevit
               ? { title: "Stop showing this toolbar in your Revit?", body: "pyRevit on this PC stops looking in its folder. Nothing is deleted, and office PCs are not affected.", yes: "Stop showing it", onYes: () => tryIt(false) }

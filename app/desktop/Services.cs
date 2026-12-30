@@ -57,7 +57,18 @@ internal static class Services
         Interlocked.Exchange(ref asking, mine);
         try
         {
-            var reply = await s.Ask(ModelService.CheckAddress(c.Address), Key(id), c.Model, Assistants.RulesForService(edits), brief + "\n\n" + Files(folder), edits, mine.Token);
+            var address = ModelService.CheckAddress(c.Address);
+            var files = Files(folder);
+            // Explaining a script needs no guides, and they would slow a model on this PC down.
+            var guides = task != "explain" && PyRevit.Library() is { } library ? ScriptGuides.For(library, brief, ModelService.IsThisPc(address), Assistants.Languages(folder).Python) : "";
+            Task<ModelService.Reply> Send(string with) => s.Ask(address, Key(id), c.Model, Assistants.RulesForService(folder, edits, with), brief + "\n\n" + files, edits, mine.Token);
+            ModelService.Reply reply;
+            try { reply = await Send(guides); }
+            catch (NoRoomException) when (guides != "")
+            {
+                Settings.Note($"{c.Model} had no room for pyRevit's guides, so it was asked without them.");
+                reply = await Send("");
+            }
             if (edits && reply.Script is null) throw new RefusedException("The model answered without a script, so the draft has not changed. Try again, or choose another model.");
             if (reply.Script is { } code)
             {

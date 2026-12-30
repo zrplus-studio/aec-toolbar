@@ -28,6 +28,7 @@ The planning notes are only on the owner's PC and are kept out of this public re
 - `app/core`: opening, saving, backups and the office folder.
 - `app/desktop/Assistants.cs`: the AI tools the app can open, and how each one starts.
 - `app/core/ModelService.cs`: LM Studio, OpenRouter and other services the app asks directly. `app/desktop/Services.cs` keeps the address, model and key.
+- `app/core/ScriptGuides.cs`: passes pyRevit's own AI guides on. What AI tools are told about pyRevit is under `guides` in `rules/`.
 - `app/updater`: runs on office PCs at sign-in. It uses .NET Framework 4.8 because Windows includes it.
 - `app/core/OfficeRules.cs`: writes each office rule as a pyRevit hook script. Changing that script text makes saved rules look hand-written, so read its comment first.
 - `app/core/ModelHealth.cs`: the script that counts things in a model after a sync or save. The same warning about changing its text applies. `app/updater/Models.cs` passes the counts on.

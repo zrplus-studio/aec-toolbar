@@ -60,7 +60,7 @@ internal sealed class Api(Form window)
                 case "forget": return Settings.Change(p => p with { Recent = [.. p.Recent.Where(r => r.Path != S("path"))] });
 
                 case "open": return PickFolder("Choose a toolbar folder. Its name ends in .extension.") is { } f ? await Open(f) : null;
-                case "openPath": return await Open(S("path"));
+                case "openPath": return Directory.Exists(S("path")) ? await Open(S("path")) : throw new RefusedException($"This toolbar's folder can't be found: {S("path")}. If it is on the network, check your connection. If it moved, open it again from Home.");
                 case "create": return await Create(S("name"));
                 case "scripts": return open is null ? null : await Task.Run(() => Scripts(open.Folder));
                 case "save": return await Save(J<ToolbarModel>("toolbar"));

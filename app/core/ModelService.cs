@@ -91,6 +91,9 @@ public sealed partial record ModelService(string Id, string Name, string Address
     [GeneratedRegex(@"^(?<f>`{3,}|~{3,})[^\r\n]*\r?\n(?<code>.*?)^\k<f>[ \t]*\r?$", RegexOptions.Singleline | RegexOptions.Multiline)]
     private static partial Regex Blocks();
 
+    [GeneratedRegex(@"context[ _]?(length|size|window|the overflows)|maximum context|too many tokens|exceeds? .{0,40}context", RegexOptions.IgnoreCase)]
+    private static partial Regex NoRoom();
+
     private async Task<JsonElement> Send(HttpMethod method, string url, string? key, object? body, CancellationToken stop)
     {
         using var ask = new HttpRequestMessage(method, url);
@@ -108,6 +111,7 @@ public sealed partial record ModelService(string Id, string Name, string Address
             JsonElement answer = default;
             try { answer = JsonDocument.Parse(text).RootElement; } catch (JsonException) { }
             if (got.IsSuccessStatusCode) return answer;
+            if ((int)got.StatusCode is 400 or 413 or 500 && NoRoom().IsMatch(text)) throw new NoRoomException($"This is too long for how the model is set up. Give it a longer context in {Name}, or choose another model.{Because(answer)}");
             throw new RefusedException((int)got.StatusCode switch
             {
                 401 or 403 => string.IsNullOrEmpty(key) ? $"{Name} needs a key. Add it in Settings." : $"{Name} did not accept your key. Check it in Settings.",

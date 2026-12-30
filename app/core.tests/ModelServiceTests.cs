@@ -93,4 +93,14 @@ public sealed class ModelServiceTests
     [InlineData("ftp://localhost/v1")]
     [InlineData("http://me:secret@localhost/v1")]
     public void Refuses_unsafe_addresses(string typed) => Assert.Throws<RefusedException>(() => ModelService.CheckAddress(typed));
+
+    [Theory]
+    [InlineData(400, """{"error":"Trying to keep the first 5000 tokens when context the overflows."}""", true)]
+    [InlineData(400, """{"error":{"message":"This endpoint's maximum context length is 8192 tokens."}}""", true)]
+    [InlineData(400, """{"error":"Bad model name"}""", false)]
+    public async Task Knows_when_the_request_is_too_long(int status, string answer, bool tooLong)
+    {
+        var said = (await Ask(status, answer)).Refused!;
+        Assert.Equal(tooLong, said.StartsWith("This is too long"));
+    }
 }

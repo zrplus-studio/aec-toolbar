@@ -23,7 +23,7 @@ public sealed record Rules(
     string SharedCode,
     string EngineType,
     string CPythonFirstLine,
-    string Guides,
+    Rules.GuideRules Guides,
     string[] NotReviewed,
     Rules.RiskRule[] Risks,
     Rules.CommandRules OfficeRules,
@@ -34,6 +34,11 @@ public sealed record Rules(
     public sealed record HealthRules(string Folder, string Synced, string Saved);
     public sealed record RevitCommand(string Id, string Name, string Group);
     public sealed record CommandRules(string Folder, string File, string Command, RevitCommand[] Commands);
+    /// <param name="Topics">Guides to add when the request matches.</param>
+    /// <param name="AboutGuides">How a finished button differs from what the guides describe.</param>
+    public sealed record GuideRules(string Root, string Folder, string[] LeaveOut, string[] Library, AlwaysGuide[] Always, TopicGuide[] Topics, string AboutGuides, string[] Python, string[] Csharp);
+    public sealed record AlwaysGuide(string File, bool PythonOnly);
+    public sealed record TopicGuide(string Find, string File);
     public sealed record RiskRule(string Find, string Text);
 
     public static Rules Current { get; } = Load();
@@ -52,4 +57,7 @@ public sealed record Rules(
 }
 
 /// <summary>The change was refused and nothing was written. The message is for the person using the app.</summary>
-public sealed class RefusedException(string message) : Exception(message);
+public class RefusedException(string message) : Exception(message);
+
+/// <summary>The request was longer than the model can read.</summary>
+public sealed class NoRoomException(string message) : RefusedException(message);

@@ -100,7 +100,7 @@ export function Ai({ task, subjects, tool, request: first = "", onUse, onSetting
             <legend className="fieldset-legend text-sm">{t.ask}</legend>
             <textarea className="textarea w-full" rows={3} value={request} placeholder={t.example} onChange={(e) => setRequest(e.target.value)} />
           </fieldset>
-          <details><summary className="cursor-pointer font-semibold">See the request {tool.name} will get</summary><pre className="mt-2 rounded-field bg-base-200 p-3 font-sans text-xs whitespace-pre-wrap">{brief(task, subjects, request)}</pre></details>
+          <details><summary className="cursor-pointer font-semibold">See the request {tool.name} will get</summary><pre className="mt-2 rounded-field bg-base-200 p-3 font-sans text-xs whitespace-pre-wrap">{brief(task, subjects, request)}</pre><p className="mt-2 text-secondary">It also gets your {one ? "script" : "scripts"}, rules for writing pyRevit scripts{service && task === "explain" ? "" : ", and pyRevit's own guides if they are on this PC"}.</p></details>
           <p className="text-secondary">{service
             ? `This sends your ${one ? "script" : "scripts"} to ${tool.sentTo}${tool.service!.model ? `, for the model ${tool.service!.model}` : ""}.${tool.id === "openrouter" ? " OpenRouter passes it to the company that runs the model. Your account's terms and charges apply." : tool.service!.here ? "" : " Its own terms apply."}`
             : `This uses ${tool.name} on your PC and your own account. Your ${one ? "script is" : "scripts are"} sent to ${tool.sentTo} under that account's terms.`}</p>

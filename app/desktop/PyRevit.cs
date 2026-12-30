@@ -123,8 +123,8 @@ public static class PyRevit
         return result;
     }
 
-    /// <summary>The guides for writing scripts that come with pyRevit, if this version has them.</summary>
-    public static string? Guides() => Tool() is { } tool && Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(tool))!, Rules.Current.Guides) is var g && Directory.Exists(g) ? g : null;
+    /// <summary>The Python library of the pyRevit on this PC, which also has its guides to writing scripts.</summary>
+    public static string? Library() => Tool() is { } tool && Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(tool))!, Rules.Current.Guides.Root) is var l && Directory.Exists(l) ? l : null;
 
     public static async Task<PyRevitStatus> Status()
     {

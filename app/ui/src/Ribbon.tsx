@@ -1,12 +1,13 @@
-import { useState, type DragEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { ChevronDown, Plus } from "lucide-react";
-import { canPlace, canStack, find, isGroup, isSlideout, oneLine, type Badge, type Panel, type PanelItem, type Place, type RibbonItem, type Toolbar } from "./toolbar";
+import { canPlace, canStack, find, isGroup, isSlideout, menuFor, oneLine, type Badge, type Panel, type PanelItem, type Place, type RibbonGroup, type RibbonItem, type Toolbar } from "./toolbar";
 import { Picture } from "./icons";
 import { tip } from "./Tips";
 
-const revitTabs = ["Architecture", "Structure", "Annotate", "View", "Manage", "pyRevit"];
-
 interface Props {
+  path: string;
+  toolbars: { path: string; name: string }[];
+  onToolbar(path: string): void;
   toolbar: Toolbar;
   /** The office tab being shown. */
   tab: string;
@@ -26,8 +27,45 @@ type Hint = Place & { onto?: string };
 
 const line = "pointer-events-none absolute z-10 rounded-full bg-error";
 
-export function Ribbon({ toolbar, tab, onTab, selected, dragging, dark, badges, onSelect, onDrag, onMove, onStack, onAddPanel }: Props) {
+/** A pulldown's menu, below its panel and in line with its button. It floats over the page, so nothing below moves. */
+function Menu({ id, hidden, children }: { id: string; hidden: boolean; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [left, setLeft] = useState(0);
+  useLayoutEffect(() => {
+    const place = () => {
+      const menu = box.current;
+      const button = menu?.closest("section")?.querySelector(`[data-item="${CSS.escape(id)}"]`);
+      if (!menu?.parentElement || !button) return;
+      const room = menu.parentElement.getBoundingClientRect();
+      setLeft(Math.round(Math.max(8, Math.min(button.getBoundingClientRect().left - room.left, room.width - menu.offsetWidth - 8))));
+    };
+    place();
+    // Capture, because the row of panels scrolls sideways on its own and scrolling doesn't bubble.
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => { window.removeEventListener("scroll", place, true); window.removeEventListener("resize", place); };
+  });
+  return <div ref={box} hidden={hidden} style={{ left }} className="absolute top-full z-20 -mt-1 w-max max-w-80 min-w-44 rounded-field border border-secondary bg-base-100 p-1 shadow-lg">{children}</div>;
+}
+
+export function Ribbon({ path, toolbars, onToolbar, toolbar, tab, onTab, selected, dragging, dark, badges, onSelect, onDrag, onMove, onStack, onAddPanel }: Props) {
   const [hint, setHint] = useState<Hint | null>(null);
+  const [open, setOpen] = useState(() => menuFor(toolbar, selected));
+  const [followed, setFollowed] = useState(selected);
+  if (followed !== selected) {
+    setFollowed(selected);
+    setOpen(menuFor(toolbar, selected));
+  }
+  const ribbon = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!ribbon.current?.contains(e.target as Node)) setOpen(""); };
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(""); };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", escape); };
+  }, [open]);
+  const waiting = useRef({ id: "", since: 0 });
   const dragged = dragging ? find(toolbar, dragging)?.item : undefined;
 
   const accept = (e: DragEvent, h: Hint) => {
@@ -46,7 +84,17 @@ export function Ribbon({ toolbar, tab, onTab, selected, dragging, dark, badges, 
     setHint(null);
     onDrag("");
   };
+  /** Holding a button over a pulldown opens it. The short wait stops menus flashing open as the mouse passes. */
+  const hold = (id: string) => {
+    if (waiting.current.id !== id) waiting.current = { id, since: Date.now() };
+    else if (id && open !== id && Date.now() - waiting.current.since > 300) setOpen(id);
+  };
+  const press = (item: RibbonItem) => {
+    if (item.kind === "pulldown" && selected === item.id) setOpen(open === item.id ? "" : item.id);
+    else onSelect(item.id);
+  };
   const dragProps = (id: string) => ({
+    "data-item": id,
     draggable: true,
     onDragStart: (e: DragEvent) => {
       e.stopPropagation();
@@ -67,6 +115,8 @@ export function Ribbon({ toolbar, tab, onTab, selected, dragging, dark, badges, 
     const x = (e.clientX - r.left) / r.width;
     const y = (e.clientY - r.top) / r.height;
     const middle = x > 0.22 && x < 0.78;
+    const opens = middle && item.kind === "pulldown" && !!dragged && canPlace(toolbar, dragged, item.id);
+    hold(opens ? item.id : "");
     if (middle && isGroup(item) && dragged && canPlace(toolbar, dragged, item.id))
       return offer(e, { parentId: item.id, index: item.kind === "pulldown" ? item.items.length : Math.min(item.items.length, Math.round((e.clientY - r.top) / 28)) });
     if (middle && canStack(toolbar, dragging, item.id)) return accept(e, { parentId: panel.id, onto: item.id, index: y > 0.5 ? 1 : 0 });
@@ -75,14 +125,24 @@ export function Ribbon({ toolbar, tab, onTab, selected, dragging, dark, badges, 
 
   const look = (id: string) =>
     `${selected === id ? "bg-accent text-accent-content" : "hover:bg-base-200"} ${dragging === id ? "opacity-40" : ""} cursor-grab rounded-field`;
-  const about = (item: RibbonItem) => tip(isGroup(item) ? `${item.items.filter((i) => i.kind !== "separator").length} buttons inside. Drag a button here to add it.` : item.tip || "No description yet. Select it to add one.", oneLine(item.name));
+  const about = (item: RibbonItem) => tip(isGroup(item) ? `${item.items.filter((i) => i.kind !== "separator").length} buttons inside. Click to open it, then drag buttons in, out or into order.` : item.tip || "No description yet. Select it to add one.", oneLine(item.name));
   const badge = (id: string) => badges.has(id) && <span className="rounded-selector bg-primary px-1 text-[0.6rem] leading-4 text-primary-content">{badges.get(id)}</span>;
   const icon = (item: RibbonItem, size: number) => <Picture item={item} size={size} dark={dark} />;
 
+  const into = (item: RibbonItem) => (dragging && item.kind === "pulldown" && hint?.parentId === item.id ? "outline-2 outline-error" : "");
+
   const small = (item: RibbonItem, parentId: string, index: number) => (
-    <div key={item.id} className="relative">
+    <div key={item.id} className="relative" onDragOver={(e) => {
+      if (item.kind !== "pulldown" || !dragged || !canPlace(toolbar, dragged, item.id)) return;
+      // The top and bottom of the row still mean above and below it in the stack.
+      const r = e.currentTarget.getBoundingClientRect();
+      const y = (e.clientY - r.top) / r.height;
+      if (y < 0.25 || y > 0.75) return;
+      hold(item.id);
+      offer(e, { parentId: item.id, index: item.items.length });
+    }}>
       {at(parentId, index) && <i className={`${line} -top-px right-0 left-0 h-0.5`} />}
-      <button {...dragProps(item.id)} {...about(item)} onClick={() => onSelect(item.id)} aria-pressed={selected === item.id} className={`flex h-7 w-full items-center gap-1.5 px-1.5 text-left text-xs whitespace-nowrap ${look(item.id)}`}>
+      <button {...dragProps(item.id)} {...about(item)} onClick={() => press(item)} aria-pressed={selected === item.id} aria-expanded={item.kind === "pulldown" ? open === item.id : undefined} className={`flex h-7 w-full items-center gap-1.5 px-1.5 text-left text-xs whitespace-nowrap ${look(item.id)} ${into(item)}`}>
         {icon(item, 16)}
         {oneLine(item.name)}
         {isGroup(item) && <ChevronDown size={11} aria-hidden />}
@@ -109,7 +169,7 @@ export function Ribbon({ toolbar, tab, onTab, selected, dragging, dark, badges, 
           <div className="relative">{at(item.id, item.items.length) && <i className={`${line} -top-px right-0 left-0 h-0.5`} />}</div>
         </div>
       ) : (
-        <button {...dragProps(item.id)} {...about(item)} onClick={() => onSelect(item.id)} aria-pressed={selected === item.id} className={`flex w-[4.5rem] flex-col items-center gap-1 px-1 pt-1.5 text-xs leading-tight ${look(item.id)} ${at(item.id, isGroup(item) ? item.items.length : -1) ? "outline-2 outline-error" : ""}`}>
+        <button {...dragProps(item.id)} {...about(item)} onClick={() => press(item)} aria-pressed={selected === item.id} aria-expanded={item.kind === "pulldown" ? open === item.id : undefined} className={`flex w-[4.5rem] flex-col items-center gap-1 px-1 pt-1.5 text-xs leading-tight ${look(item.id)} ${into(item)}`}>
           {icon(item, 30)}
           <span className="max-w-full text-center break-words whitespace-pre-line">{item.name}</span>
           {isGroup(item) && <ChevronDown size={12} aria-hidden />}
@@ -119,15 +179,46 @@ export function Ribbon({ toolbar, tab, onTab, selected, dragging, dark, badges, 
     </div>
   );
 
+  /** While a button is dragged out of a menu, that menu stays in the page even when another opens. Without it the browser never says the drag ended. */
+  const menus = [...new Set([open, dragging && menuFor(toolbar, dragging)])].flatMap((id) => {
+    const f = id ? find(toolbar, id) : undefined;
+    return f && f.item.kind === "pulldown" && !f.hidden && f.panel.tab === tab ? [f.item] : [];
+  });
+  const menu = (group: RibbonGroup) => (
+    <Menu key={group.id} id={group.id} hidden={group.id !== open}>
+      <div role="group" aria-label={`Buttons in ${oneLine(group.name)}`} onDragOver={(e) => offer(e, { parentId: group.id, index: group.items.length })} onDrop={drop}>
+        {group.items.map((c, i) => (
+          <div key={c.id} onDragOver={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            offer(e, { parentId: group.id, index: i + (e.clientY - r.top > r.height / 2 ? 1 : 0) });
+          }}>
+            {c.kind !== "separator" ? small(c, group.id, i) : (
+              <div className="relative">
+                {at(group.id, i) && <i className={`${line} -top-px right-0 left-0 h-0.5`} />}
+                <button {...dragProps(c.id)} {...tip("Drag to move it, or select it to delete it.", "Separator")} aria-label="Separator" aria-pressed={selected === c.id} onClick={() => onSelect(c.id)} className={`flex h-3 w-full items-center px-1 ${look(c.id)}`}><span className="h-px w-full bg-base-300" /></button>
+              </div>
+            )}
+          </div>
+        ))}
+        {!group.items.length && <p className={`rounded-field border border-dashed px-3 py-4 text-center text-xs text-secondary ${at(group.id, 0) ? "border-error" : "border-base-300"}`}>Drag buttons here</p>}
+        <div className="relative h-1">{group.items.length > 0 && at(group.id, group.items.length) && <i className={`${line} top-0 right-0 left-0 h-0.5`} />}</div>
+      </div>
+    </Menu>
+  );
+
   return (
-    <section data-theme={dark ? "folio-dark" : "folio"} aria-label="Your toolbar as it appears in Revit" className="border-y border-base-300 bg-base-100 text-base-content">
+    <section data-theme={dark ? "folio-dark" : "folio"} aria-label="Your toolbar as it appears in Revit" ref={ribbon} className="relative border-y border-base-300 bg-base-100 text-base-content">
       <div className="flex items-end gap-1 overflow-x-auto bg-neutral px-4 pt-2 text-xs text-neutral-content/70">
-        {revitTabs.map((t) => <span key={t} className="hidden px-2.5 py-1.5 lg:block">{t}</span>)}
-        {toolbar.tabs.map((t) => (
+        {/* By name, so the tabs stay where they are when another toolbar is opened. */}
+        {[...toolbars.filter((t) => t.path !== path), { path, name: oneLine(toolbar.tabs[0]?.name ?? "") }].sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path)).map((bar) => bar.path !== path ? (
+          <button key={bar.path} {...tip(bar.path, "Open this toolbar")} onClick={() => onToolbar(bar.path)} className="rounded-t-field px-3.5 py-1.5 font-semibold whitespace-nowrap hover:text-neutral-content">
+            {oneLine(bar.name)}
+          </button>
+        ) : toolbar.tabs.map((t) => (
           <button key={t.id} {...tip("Select it to rename your office tab.")} onClick={() => { onTab(t.id); onSelect(t.id); }} aria-pressed={selected === t.id} className={`rounded-t-field px-3.5 py-1.5 font-semibold whitespace-nowrap ${selected === t.id ? "bg-accent text-accent-content" : t.id === tab ? "bg-base-100 text-base-content" : ""}`}>
             {oneLine(t.name)}
           </button>
-        ))}
+)))}
       </div>
       <div className="flex min-h-36 items-stretch overflow-x-auto px-3">
         {toolbar.panels.filter((p) => p.tab === tab && !p.off).map((p) => (
@@ -146,6 +237,7 @@ export function Ribbon({ toolbar, tab, onTab, selected, dragging, dark, badges, 
           <Plus size={14} aria-hidden /> Add panel
         </button>
       </div>
+      {menus.map(menu)}
     </section>
   );
 }

@@ -22,7 +22,8 @@ The app shows this same list under **About, All features**.
 - Open a pyRevit toolbar you already have, or start a new one.
 - See it laid out as in Revit, in light or dark, and drag buttons, panels and stacks into place.
 - Add buttons for Python and C# scripts, Dynamo graphs, web links, files and folders.
-- Group buttons in pulldowns, or stack two or three on top of each other.
+- Switch between your toolbars with the tabs above the ribbon.
+- Group buttons in pulldowns, or stack two or three on top of each other. Open a pulldown on the ribbon to drag buttons in, out and into order.
 - Change names, descriptions and icons. Pick a built-in icon or use your own PNG.
 - Make a dark version of an icon in one click.
 - Hide a button from staff without deleting it.

@@ -15,6 +15,8 @@ The first version. Edit your own toolbars, publish them to the office, and see h
 - Create one script that sets up office PCs with Intune, Group Policy or by hand.
 - See which office PCs are up to date, and update pyRevit on them.
 - Update, repair and manage pyRevit on your own PC. Home tells you when a new version is out, and Manage lists which pyRevit each Revit uses.
+- Click a pulldown to open its menu on the ribbon, then drag buttons in, out and into order.
+- Your other toolbars show as tabs above the ribbon. Click one to switch to it.
 - Try your toolbar in Revit on your PC before you publish.
 - The window opens where you left it, at the same size.
 - Donate from the bottom of the window if you would like to support the app. Everything stays free.
@@ -26,7 +28,7 @@ The first version. Edit your own toolbars, publish them to the office, and see h
 - Or use a model on your own PC with LM Studio, Unsloth Studio or Ollama, or an online one with OpenRouter. The answer shows in the app, and you can ask for changes.
 - When AI explains or reviews scripts, the answer now shows in the app. Reviews compare the old and new scripts.
 - Test an AI draft before you use it, and pass a failed test back to be fixed.
-- AI tools get pyRevit's own guides to writing scripts.
+- Every AI tool gets pyRevit's own guides to writing scripts, from the version on your PC.
 - Office rules: show staff a message when they start a Revit command, with a link to your guide. Let them carry on, or stop the command.
 - Pick a common command, or search all the commands Revit lists on your PC.
 - Rules are published, tested and rolled back with your toolbar.

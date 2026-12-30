@@ -12,6 +12,10 @@ import { Ribbon } from "./Ribbon";
 
 interface Props {
   toolbar: Toolbar;
+  path: string;
+  /** Every toolbar opened before, this one included. */
+  toolbars: { path: string; name: string }[];
+  onToolbar(path: string): void;
   /** The name of the program that opens scripts. */
   scriptEditor: string;
   saved: boolean;
@@ -70,7 +74,8 @@ export function Editor(p: Props) {
     const host = found?.panel ?? panel ?? toolbar.panels.find((x) => x.tab === tab && !x.off);
     if (!host) throw new Error("Add a panel first. Buttons live in panels.");
     const pictures = kind === "separator" ? undefined : await drawIcon(kind === "pulldown" ? "Layers" : addable.find((a) => a.kind === kind)!.icon);
-    const place = { parentId: host.id, index: found && found.kind === "panel" && !found.hidden && found.panel === host ? found.index + 1 : host.items.length };
+    // With a button in an open pulldown selected, the new one goes below it. A pulldown can't hold another.
+    const place = found?.kind === "pulldown" && !found.hidden && kind !== "pulldown" ? { parentId: found.owner, index: found.index + 1 } : { parentId: host.id, index: found && found.kind === "panel" && !found.hidden && found.panel === host ? found.index + 1 : host.items.length };
     const item =
       kind === "separator" ? { id, kind }
       : kind === "pulldown" ? { id, kind, name: "New pulldown", tip: "", ...pictures!, items: [], hidden: [] }
@@ -97,7 +102,7 @@ export function Editor(p: Props) {
         <button className="btn btn-primary btn-sm" {...tip("Saves your own copy. Staff see nothing until you publish.")} disabled={p.saved} onClick={p.onSave}><Save size={15} aria-hidden /> Save</button>
       </div>
 
-      <Ribbon toolbar={toolbar} tab={tab} onTab={setTab} selected={selected} dragging={dragging} dark={p.dark} badges={p.badges} onSelect={onSelect} onDrag={setDragging} onMove={(id, to) => onChange(move(toolbar, id, to))}
+      <Ribbon path={p.path} toolbars={p.toolbars} onToolbar={p.onToolbar} toolbar={toolbar} tab={tab} onTab={setTab} selected={selected} dragging={dragging} dark={p.dark} badges={p.badges} onSelect={onSelect} onDrag={setDragging} onMove={(id, to) => onChange(move(toolbar, id, to))}
         onStack={(id, onto, below) => { onChange(stackOnto(toolbar, id, onto, below, newId())); onSelect(id); }} onAddPanel={newPanel} />
 
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 md:grid-cols-[17rem_1fr]">
@@ -277,7 +282,7 @@ function Details({ toolbar, scriptEditor, saved, selected, onSelect, onChange, o
         <Field label="Buttons inside" help="pulldown">
           {item.items.length ? (
             <ul className="space-y-1">{item.items.map((c) => <li key={c.id}><button className="btn btn-sm font-normal" onClick={() => onSelect(c.id)}>{c.kind === "separator" ? "Separator" : <><Picture item={c} tile size={16} /> {oneLine(c.name)}</>}</button></li>)}</ul>
-          ) : <p className="text-sm">Empty. Drag buttons onto it on the ribbon.</p>}
+          ) : <p className="text-sm">Empty. Drag buttons into its menu on the ribbon.</p>}
         </Field>
       )}
 

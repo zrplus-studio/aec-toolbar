@@ -43,7 +43,36 @@
   "sharedCode": "lib",
   "engineType": "^\\s+type:\\s*[\"']?(cpython|ironpython)\\b",
   "cPythonFirstLine": "python3|cpython",
-  "guides": "pyrevitlib/pyrevit/agent/skills",
+  "guides": {
+    "root": "pyrevitlib",
+    "folder": "pyrevit/agent/skills",
+    "leaveOut": ["INSTRUCTIONS.md"],
+    "library": ["pyrevit/revit/db/query.py", "pyrevit/revit/db/create.py", "pyrevit/revit/db/update.py", "pyrevit/revit/units.py", "pyrevit/revit/ui.py", "pyrevit/revit/selection.py", "pyrevit/script.py"],
+    "always": [
+      { "file": "revit-scripting/api-names.md", "pythonOnly": false },
+      { "file": "pyrevit-library/SKILL.md", "pythonOnly": true }
+    ],
+    "topics": [
+      { "find": "\\bsheets?\\b|title ?block|\\btags?\\b|\\btagg|dimension|\\bpdf\\b|\\bprint", "file": "drawings/SKILL.md" },
+      { "find": "\\bschedules?\\b|quantit", "file": "scheduling/SKILL.md" },
+      { "find": "\\bviews?\\b|\\bsections?\\b|elevation|\\bcrop|\\b3d\\b", "file": "views/SKILL.md" },
+      { "find": "\\bfamil", "file": "family-editing/SKILL.md" },
+      { "find": "\\bwalls?\\b|\\bfloors?\\b|ceiling|\\broofs?\\b|\\brooms?\\b|\\bdoors?\\b|\\bwindows?\\b|\\bcolumns?\\b|\\blevels?\\b", "file": "modeling/SKILL.md" },
+      { "find": "\\.(rvt|rfa|rte|rft)\\b|\\btemplates?\\b|\\bopen (a|the|each|every|all) (model|file)", "file": "revit-files/SKILL.md" }
+    ],
+    "aboutGuides": "pyRevit's guides were written for an AI that runs scripts live in Revit. This script is for a finished button instead. Ignore what they say about get_context, run_query, run_modify, lookup and get_skill tools, approval, dry runs, and forms being refused. Where they use the names doc and uidoc, a button uses revit.doc and revit.uidoc.",
+    "python": [
+      "`script.py` runs in IronPython 2.7 or 3.4, depending on how pyRevit is set up, unless its first line is `#! python3`. Write code that works in both: no f-strings, and use `.format()`.",
+      "Start with `from pyrevit import revit, DB, UI, forms, script`, taking only the ones you use. Use `revit.doc` and `revit.uidoc`. No `doc`, `uidoc` or `inputs` is there already.",
+      "Ask and tell people with `forms`, such as `forms.alert(\"...\", exitscript=True)`, `forms.ask_for_string` and `forms.SelectFromList.show`. Show every message with `forms.alert`, never with TaskDialog or a class from UI. Get the selection with `revit.get_selection()`.",
+      "Change the model inside one `with revit.Transaction(\"What it does\"):` block.",
+      "Prefer pyRevit's own library to raw Revit API code. Never guess a name: use only functions, classes and parameters you are sure exist, and say so if you are not sure of one."
+    ],
+    "csharp": [
+      "`script.cs` holds one public class that implements `IExternalCommand` and has `[Transaction(TransactionMode.Manual)]`. pyRevit compiles it when the button is clicked.",
+      "Never guess a name: use only Revit API classes and members you are sure exist, and say so if you are not sure of one."
+    ]
+  },
   "notReviewed": [".png", ".ico", ".jpg", ".jpeg", ".gif", ".svg", ".bmp", ".yaml", ".yml", ".md", ".txt", ".pyc", ".pdf", "thumbs.db", ".gitignore", ".gitattributes"],
   "risks": [
     { "find": "\\.Delete\\(|\\bdelete\\.delete_elements\\(", "text": "Deletes things from the model or the PC." },
