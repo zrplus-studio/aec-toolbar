@@ -61,6 +61,20 @@ export interface Assistant {
   kind: "app" | "hand" | "service";
   service?: { address: string; model: string; fixed: boolean; usual: string; hasKey: boolean; here: boolean };
 }
+/** Something an AI tool may look things up in. */
+export interface Reference {
+  id: string;
+  name: string;
+  about: string;
+  /** Empty when it is on this PC. */
+  address: string;
+  on: boolean;
+  /** False when this tool can't use it, or it is not on this PC. */
+  works: boolean;
+  /** 0 when it depends on what the tool reads. */
+  tokens: number;
+  own: boolean;
+}
 /** Programs that can open scripts. An empty path is Notepad. */
 export interface Editors {
   chosen: { name: string; path: string };

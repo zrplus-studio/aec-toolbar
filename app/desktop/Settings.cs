@@ -23,6 +23,9 @@ public sealed record Preferences
     /// <summary>Null until the window has been closed once.</summary>
     public WindowPlace? Window { get; init; }
     public List<Recent> Recent { get; init; } = [];
+    /// <summary>For each AI tool, the references switched on or off by hand. See References.cs.</summary>
+    public Dictionary<string, Dictionary<string, bool>> References { get; init; } = [];
+    public List<OwnLink> ReferenceLinks { get; init; } = [];
     /// <summary>Keys are not kept here. See Services.cs.</summary>
     public Dictionary<string, ServiceChoice> Services { get; init; } = [];
 }

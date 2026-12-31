@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { call, type Assistant } from "./bridge";
 import { HelpLink } from "./Help";
+import { References } from "./References";
 
 const keyHelp: Record<string, string> = {
   lmstudio: "Only needed if you turned on keys in LM Studio.",
@@ -27,6 +28,7 @@ export function AiSettings({ tool, assistants, onChoose, onAssistants }: { tool:
         </select>
       </fieldset>
       {tool.kind === "service" && <ServiceForm key={tool.id} tool={tool} onAssistants={onAssistants} />}
+      <References tool={tool} />
     </div>
   );
 }

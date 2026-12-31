@@ -20,7 +20,7 @@ public sealed class ScriptGuidesTests : IDisposable
     [Fact]
     public void Adds_the_guides_that_fit_the_request()
     {
-        var sent = ScriptGuides.For(Library(), "Renumber the selected sheets", false, true);
+        var sent = ScriptGuides.For(Library(), "Renumber the selected sheets", true, true, true);
         Assert.Contains("api-names.md", sent);
         Assert.Contains("pyrevit-library/SKILL.md", sent);
         Assert.Contains("drawings/SKILL.md", sent);
@@ -28,12 +28,12 @@ public sealed class ScriptGuidesTests : IDisposable
     }
 
     [Fact]
-    public void Sends_only_the_main_guides_to_a_model_on_this_pc() => Assert.DoesNotContain("drawings", ScriptGuides.For(Library(), "Renumber the selected sheets", true, true));
+    public void Sends_only_the_main_guides_to_a_model_on_this_pc() => Assert.DoesNotContain("drawings", ScriptGuides.For(Library(), "Renumber the selected sheets", true, false, true));
 
     [Fact]
     public void Leaves_the_Python_library_out_for_csharp()
     {
-        var sent = ScriptGuides.For(Library(), "Count things", false, false);
+        var sent = ScriptGuides.For(Library(), "Count things", true, true, false);
         Assert.Contains("api-names.md", sent);
         Assert.DoesNotContain("pyrevit-library", sent);
     }
@@ -42,7 +42,7 @@ public sealed class ScriptGuidesTests : IDisposable
     public void Copies_guides_and_library_but_not_the_live_session_instructions()
     {
         var to = Path.Combine(root, "draft");
-        Assert.True(ScriptGuides.CopyTo(Library(), to));
+        Assert.True(ScriptGuides.CopyTo(Library(), to, true, true, true));
         Assert.True(File.Exists(Path.Combine(to, "views", "SKILL.md")));
         Assert.True(File.Exists(Path.Combine(to, "library", "pyrevit", "script.py")));
         Assert.False(File.Exists(Path.Combine(to, "INSTRUCTIONS.md")));
@@ -51,7 +51,16 @@ public sealed class ScriptGuidesTests : IDisposable
     [Fact]
     public void Does_without_them_on_an_older_pyRevit()
     {
-        Assert.False(ScriptGuides.CopyTo(root, Path.Combine(root, "draft")));
-        Assert.Equal("", ScriptGuides.For(root, "sheets", false, true));
+        Assert.False(ScriptGuides.CopyTo(root, Path.Combine(root, "draft"), true, true, true));
+        Assert.Equal("", ScriptGuides.For(root, "sheets", true, true, true));
+    }
+
+    [Fact]
+    public void Copies_only_what_is_switched_on()
+    {
+        var to = Path.Combine(root, "draft");
+        Assert.True(ScriptGuides.CopyTo(Library(), to, false, false, true));
+        Assert.Equal(["library"], Directory.GetFileSystemEntries(to).Select(Path.GetFileName));
+        Assert.Equal("", ScriptGuides.For(Library(), "Renumber the sheets", false, false, true));
     }
 }

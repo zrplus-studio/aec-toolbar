@@ -35,8 +35,14 @@ public sealed record Rules(
     public sealed record RevitCommand(string Id, string Name, string Group);
     public sealed record CommandRules(string Folder, string File, string Command, RevitCommand[] Commands);
     /// <param name="Topics">Guides to add when the request matches.</param>
+    /// <param name="Web">Pages a tool that can go online may look things up on.</param>
+    /// <param name="UsualYear">The Revit version to put in web addresses when none is on this PC.</param>
+    /// <param name="RevitNames">What pyRevit's own short names for Revit stand for.</param>
     /// <param name="AboutGuides">How a finished button differs from what the guides describe.</param>
-    public sealed record GuideRules(string Root, string Folder, string[] LeaveOut, string[] Library, AlwaysGuide[] Always, TopicGuide[] Topics, string AboutGuides, string[] Python, string[] Csharp);
+    public sealed record GuideRules(string Root, string Folder, string[] LeaveOut, string[] Library, AlwaysGuide[] Always, TopicGuide[] Topics, WebPage[] Web, string UsualYear, Dictionary<string, string> RevitNames, string AboutGuides, string[] Python, string[] Csharp);
+    /// <param name="Hint">What else to tell the AI tool about it.</param>
+    /// <param name="On">Whether it starts switched on.</param>
+    public sealed record WebPage(string Name, string About, string Address, string Hint, bool Python, bool Csharp, bool On);
     public sealed record AlwaysGuide(string File, bool PythonOnly);
     public sealed record TopicGuide(string Find, string File);
     public sealed record RiskRule(string Find, string Text);

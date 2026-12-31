@@ -60,6 +60,16 @@
       { "find": "\\bwalls?\\b|\\bfloors?\\b|ceiling|\\broofs?\\b|\\brooms?\\b|\\bdoors?\\b|\\bwindows?\\b|\\bcolumns?\\b|\\blevels?\\b", "file": "modeling/SKILL.md" },
       { "find": "\\.(rvt|rfa|rte|rft)\\b|\\btemplates?\\b|\\bopen (a|the|each|every|all) (model|file)", "file": "revit-files/SKILL.md" }
     ],
+    "web": [
+      { "name": "pyRevit's website", "about": "For Python buttons. All pyRevit's functions. It can describe a newer version than yours.", "address": "https://docs.pyrevitlabs.io/latest/llms.txt", "hint": "It lists every page.", "python": true, "csharp": false, "on": true },
+      { "name": "RVTDocs", "about": "Every Revit class for your version, with code samples in Python and C#.", "address": "https://rvtdocs.com/llms.txt", "hint": "A class has its own page, such as https://rvtdocs.com/{year}/Autodesk.Revit.DB.Wall", "python": true, "csharp": true, "on": true },
+      { "name": "Autodesk's Developer's Guide", "about": "How parts of Revit work, such as filters, transactions and geometry.", "address": "https://help.autodesk.com/cloudhelp/{year}/ENU/Revit-API/files/Revit_API_Revit_API_Developers_Guide_html.html", "hint": "", "python": true, "csharp": true, "on": true },
+      { "name": "Microsoft's .NET reference", "about": "For C# buttons. Everything in C# that isn't part of Revit.", "address": "https://learn.microsoft.com/en-us/dotnet/api/", "hint": "", "python": false, "csharp": true, "on": true },
+      { "name": "Revit API Docs", "about": "The same Revit reference as RVTDocs, on revitapidocs.com.", "address": "https://www.revitapidocs.com/{year}/", "hint": "", "python": true, "csharp": true, "on": false },
+      { "name": "Autodesk's Revit API page", "about": "An overview with links to downloads, samples and training.", "address": "https://aps.autodesk.com/developer/overview/revit-api", "hint": "", "python": true, "csharp": true, "on": false }
+    ],
+    "usualYear": "2026",
+    "revitNames": { "DB": "Autodesk.Revit.DB", "UI": "Autodesk.Revit.UI" },
     "aboutGuides": "pyRevit's guides were written for an AI that runs scripts live in Revit. This script is for a finished button instead. Ignore what they say about get_context, run_query, run_modify, lookup and get_skill tools, approval, dry runs, and forms being refused. Where they use the names doc and uidoc, a button uses revit.doc and revit.uidoc.",
     "python": [
       "`script.py` runs in IronPython 2.7 or 3.4, depending on how pyRevit is set up, unless its first line is `#! python3`. Write code that works in both: no f-strings, and use `.format()`.",

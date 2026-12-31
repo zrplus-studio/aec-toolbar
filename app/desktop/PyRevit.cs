@@ -67,10 +67,11 @@ public static class PyRevit
     private static bool UpdatesMine() => Attached().Any(a => a.Folder.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Revit versions in the usual place, so one without pyRevit is listed too.</summary>
-    private static List<string> RevitYears()
+    private static List<string> RevitYears() => [.. RevitFolders().Select(r => r.Year)];
+    public static List<(string Year, string Folder)> RevitFolders()
     {
         var at = Data(Environment.SpecialFolder.ProgramFiles, "Autodesk");
-        return Directory.Exists(at) ? [.. Directory.GetDirectories(at, "Revit 20*").Where(d => File.Exists(Path.Combine(d, "Revit.exe"))).Select(d => Path.GetFileName(d)["Revit ".Length..])] : [];
+        return Directory.Exists(at) ? [.. Directory.GetDirectories(at, "Revit 20*").Where(d => File.Exists(Path.Combine(d, "Revit.exe"))).Select(d => (Path.GetFileName(d)["Revit ".Length..], d))] : [];
     }
     private static string VersionFile(string folder) => Path.Combine(folder, @"pyrevitlib\pyrevit\version");
     private static string VersionOf(string folder) => File.Exists(VersionFile(folder)) ? File.ReadAllText(VersionFile(folder)).Trim() : "";

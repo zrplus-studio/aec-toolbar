@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, ArrowLeft, ArrowRight, Braces, CirclePlay, Eye, EyeOff, FileCode, FlaskConical, FolderOpen, Link, Moon, Redo2, Save, TriangleAlert, Undo2, Workflow, type LucideIcon } from "lucide-react";
+import { Archive, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Braces, CirclePlay, Eye, EyeOff, FileCode, FlaskConical, FolderOpen, Link, Moon, Redo2, Save, TriangleAlert, Undo2, Workflow, type LucideIcon } from "lucide-react";
 import { addPanel, find, hide, insert, isGroup, isLightOnly, isSlideout, lists, move, movePanel, oneLine, remove, show, stackOnto, stackWithNext, targetProblem, update, updatePanel, type Badge, type ButtonKind, type RibbonButton, type RibbonItem, type Toolbar } from "./toolbar";
 import { call } from "./bridge";
 import { darkVersion, drawIcon, Picture } from "./icons";
@@ -213,8 +213,8 @@ function Details({ toolbar, scriptEditor, saved, selected, onSelect, onChange, o
   const shift = (by: -1 | 2) => onChange(move(toolbar, item.id, { parentId, index: index + by }));
   const arrows = !store && (
     <>
-      <button className="btn btn-sm" disabled={index === 0} onClick={() => shift(-1)}><ArrowLeft size={15} aria-hidden /> {found.kind === "panel" ? "Left" : "Up"}</button>
-      <button className="btn btn-sm" disabled={index === items.length - 1} onClick={() => shift(2)}>{found.kind === "panel" ? "Right" : "Down"} <ArrowRight size={15} aria-hidden /></button>
+      <button className="btn btn-sm" disabled={index === 0} onClick={() => shift(-1)}>{found.kind === "panel" ? <><ArrowLeft size={15} aria-hidden /> Left</> : <><ArrowUp size={15} aria-hidden /> Up</>}</button>
+      <button className="btn btn-sm" disabled={index === items.length - 1} onClick={() => shift(2)}>{found.kind === "panel" ? <>Right <ArrowRight size={15} aria-hidden /></> : <>Down <ArrowDown size={15} aria-hidden /></>}</button>
     </>
   );
   if (item.kind === "separator")

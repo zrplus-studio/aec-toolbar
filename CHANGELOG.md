@@ -28,7 +28,9 @@ The first version. Edit your own toolbars, publish them to the office, and see h
 - Or use a model on your own PC with LM Studio, Unsloth Studio or Ollama, or an online one with OpenRouter. The answer shows in the app, and you can ask for changes.
 - When AI explains or reviews scripts, the answer now shows in the app. Reviews compare the old and new scripts.
 - Test an AI draft before you use it, and pass a failed test back to be fixed.
-- Every AI tool gets pyRevit's own guides to writing scripts, from the version on your PC.
+- AI tools can look things up in pyRevit's own guides and Revit's API reference on your PC, and on web pages that suit Python or C# buttons.
+- Switch each of those on or off for each AI tool to save tokens, and add links of your own.
+- The app checks AI drafts for Revit names that don't exist.
 - Office rules: show staff a message when they start a Revit command, with a link to your guide. Let them carry on, or stop the command.
 - Pick a common command, or search all the commands Revit lists on your PC.
 - Rules are published, tested and rolled back with your toolbar.

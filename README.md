@@ -11,7 +11,35 @@ Open the toolbar you already have, drag buttons where you want them, send it to 
 
 > **Status: version 1.0.0, not released yet.** It has been tested on copies of real toolbars and in Revit 2026, but not in a working office.
 
-[Features](#features) · [Screenshots](#screenshots) · [Get started](#get-started) · [Set up an office](#set-up-an-office) · [Privacy](#privacy) · [Build it yourself](#build-it-yourself)
+[Highlights](#highlights) · [All features](#features) · [Screenshots](#screenshots) · [Get started](#get-started) · [Set up an office](#set-up-an-office) · [Privacy](#privacy) · [Build it yourself](#build-it-yourself)
+
+## Highlights
+
+### Arrange the toolbar by dragging
+
+The ribbon looks as it does in Revit. Drag buttons into panels, stacks and open pulldowns, change names and icons, and undo until you save. Every save keeps a backup.
+
+### Publish to the office, and go back if something breaks
+
+Send a version to a test group first, then to everyone. Office PCs update by themselves at sign-in. Each version is kept in a revision schedule, and one click rolls back to it.
+
+![The Publish screen, with what changed and the revision schedule](docs/images/publish.png)
+
+### Know what a script changes before staff run it
+
+Read what changed in each script line by line, with risky parts pointed out. Test a Python script in your open model, and pyRevit undoes its changes to the model afterwards.
+
+![A changed script, with added and removed lines and what to look out for](docs/images/review.png)
+
+### Get scripts written by AI, and catch the names it makes up
+
+Use the AI tool you already have, such as Claude, Codex, Cursor or Copilot, or a model on your own PC. It can look things up in pyRevit's guides and in Revit's own API reference on your PC. You choose what it uses, and can add your own links.
+
+AI often invents Revit names that look right. The app checks each draft against the Revit on your PC and lists the ones that don't exist, before the button fails for someone. It can't tell whether a script does the right thing, so still test it.
+
+| Choose what AI can use | Check what it wrote |
+| --- | --- |
+| ![Switches for each reference AI can use, with a token estimate](docs/images/ai-references.png) | ![A draft with a warning about two Revit names that don't exist](docs/images/ai-check.png) |
 
 ## Features
 
@@ -87,6 +115,8 @@ The app shows this same list under **About, All features**.
 - Write, explain, fix or review scripts with the AI tool and account you already have.
 - Works with Claude Desktop, Claude Code, Codex, Cursor, VS Code, OpenCode and GitHub Copilot.
 - Or use a model on your own PC with LM Studio, Unsloth Studio or Ollama, or an online one with OpenRouter.
+- Give AI pyRevit's guides and Revit's own API reference from your PC, plus links of your own. Switch each one on or off to save tokens.
+- See when an AI draft uses Revit names that don't exist.
 - AI works on a copy. Your button changes only when you choose to use the draft.
 - Turn AI off in Settings, and everything else still works.
 
@@ -109,12 +139,14 @@ The app shows this same list under **About, All features**.
 
 ## Screenshots
 
-All names and numbers in these pictures are made up.
+All names and numbers in the pictures on this page are made up.
 
-| Publish and roll back | Office PCs |
+**Office PCs:** see which PCs are up to date, waiting or have a problem.
+
+![The Office PCs screen, with the status of each PC](docs/images/office-pcs.png)
+
+| Office rules | Model health |
 | --- | --- |
-| ![The Publish screen, with what changed and the revision schedule](docs/images/publish.png) | ![The Office PCs screen, with the status of each PC](docs/images/office-pcs.png) |
-| **Office rules** | **Model health** |
 | ![The Rules screen, with a message for Import CAD](docs/images/rules.png) | ![The Models screen, with charts for one project](docs/images/models.png) |
 
 ## Get started
@@ -148,7 +180,7 @@ The set-up script is not signed. To remove the updater from a PC, run the script
 - There is no tracking. Nothing about you, your office or your models is sent to us.
 - PC status, button errors and model counts go to a folder your office owns. Button errors and model health are off until you turn them on. The folder also notes who has the toolbar open in the app, until they close it.
 - The app goes online to look for new pyRevit versions and download them, and once a day asks GitHub whether there is a new version of itself. If a web address is set for it in `app/links.json`, it also looks for a list of our products. Send feedback opens a public GitHub page in your browser, and you press Submit there.
-- AI help sends your script to the AI tool or model you chose, under your own account. You see your request first. Keys for AI services are locked by Windows to your account on your PC.
+- AI help sends your script to the AI tool or model you chose, under your own account. You see your request first, and choose which references go with it. Keys for AI services are locked by Windows to your account on your PC.
 
 ## Build it yourself
 

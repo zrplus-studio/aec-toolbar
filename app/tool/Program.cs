@@ -18,8 +18,19 @@ try
         case ["shuffle", var folder, var times, var seed]:
             Shuffle(folder, int.Parse(times), new Random(int.Parse(seed)));
             return 0;
+        case ["names", var revit, var folder]:
+            // Working scripts should give almost no problems, so each one shown here is probably a false alarm.
+            var api = new RevitApi(Path.GetFileName(revit), revit);
+            var count = 0;
+            foreach (var f in Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Where(f => f.EndsWith(".py") || f.EndsWith(".cs")))
+            {
+                count++;
+                foreach (var p in ApiCheck.Check(File.ReadAllText(f), f.EndsWith(".cs"), [api]).Problems) Console.WriteLine($"{(p.Sure ? "WRONG" : "maybe")} {p.Name}{(p.Like is null ? "" : $" -> {p.Like}")}  {Path.GetRelativePath(folder, f)}:{p.Line}");
+            }
+            Console.WriteLine($"{count} scripts checked");
+            return 0;
         default:
-            Console.WriteLine("ribbon show <toolbar>\nribbon shuffle <copy of a toolbar> <times> <seed>");
+            Console.WriteLine("ribbon show <toolbar>\nribbon names <Revit folder> <folder of scripts>\nribbon shuffle <copy of a toolbar> <times> <seed>");
             return 2;
     }
 }

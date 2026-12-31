@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { call, type Assistant } from "./bridge";
 import { Dialog } from "./Dialog";
+import { References } from "./References";
 import { Test } from "./Test";
+import { fixNames, sayName, type NameProblem } from "./tokens";
 import { oneLine } from "./toolbar";
 
 export type AiTask = "write" | "explain" | "fix" | "review";
@@ -46,6 +48,8 @@ interface Draft {
   script: string;
   text: string;
   answer: string;
+  /** Revit names in the draft that Revit on this PC does not have. Null if that could not be checked. */
+  names?: { years: string[]; problems: NameProblem[] } | null;
 }
 
 export function Ai({ task, subjects, tool, request: first = "", onUse, onSettings, onClose }: Props) {
@@ -100,7 +104,8 @@ export function Ai({ task, subjects, tool, request: first = "", onUse, onSetting
             <legend className="fieldset-legend text-sm">{t.ask}</legend>
             <textarea className="textarea w-full" rows={3} value={request} placeholder={t.example} onChange={(e) => setRequest(e.target.value)} />
           </fieldset>
-          <details><summary className="cursor-pointer font-semibold">See the request {tool.name} will get</summary><pre className="mt-2 rounded-field bg-base-200 p-3 font-sans text-xs whitespace-pre-wrap">{brief(task, subjects, request)}</pre><p className="mt-2 text-secondary">It also gets your {one ? "script" : "scripts"}, rules for writing pyRevit scripts{service && task === "explain" ? "" : ", and pyRevit's own guides if they are on this PC"}.</p></details>
+          <details><summary className="cursor-pointer font-semibold">See the request {tool.name} will get</summary><pre className="mt-2 rounded-field bg-base-200 p-3 font-sans text-xs whitespace-pre-wrap">{brief(task, subjects, request)}</pre><p className="mt-2 text-secondary">It also gets your {one ? "script" : "scripts"}, rules for writing pyRevit scripts{service && task === "explain" ? "" : ", and what is switched on below"}.</p></details>
+          {!(service && task === "explain") && <References tool={tool} />}
           <p className="text-secondary">{service
             ? `This sends your ${one ? "script" : "scripts"} to ${tool.sentTo}${tool.service!.model ? `, for the model ${tool.service!.model}` : ""}.${tool.id === "openrouter" ? " OpenRouter passes it to the company that runs the model. Your account's terms and charges apply." : tool.service!.here ? "" : " Its own terms apply."}`
             : `This uses ${tool.name} on your PC and your own account. Your ${one ? "script is" : "scripts are"} sent to ${tool.sentTo} under that account's terms.`}</p>
@@ -117,6 +122,7 @@ export function Ai({ task, subjects, tool, request: first = "", onUse, onSetting
           {service && edits && draft?.answer && <p className="whitespace-pre-wrap">{draft.answer}</p>}
           {!edits && (draft?.answer ? <pre className="max-h-[50vh] overflow-auto rounded-field bg-base-200 p-3 font-sans text-sm whitespace-pre-wrap">{draft.answer}</pre> : !service && <p>Come back here when it finishes. <button className="link" onClick={look}>Check for the answer now</button>{draft && ". Nothing yet."}</p>)}
           {edits && (draft?.changed ? <p className="alert alert-success">The draft has changes.</p> : !service && <p>Come back here when it finishes. <button className="link" onClick={look}>Check the draft now</button>{draft && ". No changes yet."}</p>)}
+          {edits && draft?.changed && draft.names && <NameCheck names={draft.names} busy={asking} onFix={service ? () => ask(folder, `${request.trim()}\n\nThe script below is your earlier draft for that. ${fixNames(draft.names!.problems, draft.names!.years)}`) : undefined} />}
           {edits && draft?.changed && <details><summary className="mb-2 cursor-pointer font-semibold">Test the draft in Revit</summary><Test key={draft.text} id={subjects[0].id} draft={folder} /></details>}
           {edits && draft?.text && <pre className="max-h-72 overflow-auto rounded-field bg-base-200 p-3 text-xs">{draft.text}</pre>}
           {service && !asking && (draft?.changed || draft?.answer) && (
@@ -129,6 +135,24 @@ export function Ai({ task, subjects, tool, request: first = "", onUse, onSetting
         </>
       )}
     </Dialog>
+  );
+}
+
+/** Revit names in the draft that look made up. A clean check says nothing about whether the script does the right thing. */
+function NameCheck({ names: { years, problems }, busy, onFix }: { names: { years: string[]; problems: NameProblem[] }; busy: boolean; onFix?(): void }) {
+  const [copied, setCopied] = useState(false);
+  const revit = `Revit ${years.join(", ")}`;
+  if (!problems.length) return <p className="text-secondary">No made-up Revit names found, checked against {revit} on this PC. This doesn't show that the script works.</p>;
+  const sure = problems.some((p) => p.sure);
+  return (
+    <section className={`alert ${sure ? "alert-warning" : ""} block`} aria-label="Revit names to check">
+      <p className="font-semibold">{sure ? "Some Revit names in this draft don't exist" : "Some names in this draft are worth checking"}</p>
+      <ul className="mt-1 list-disc pl-5">{problems.slice(0, 12).map((p) => <li key={p.name + p.sure}>{sayName(p, years)}</li>)}</ul>
+      {problems.length > 12 && <p>And {problems.length - 12} more.</p>}
+      <p className="mt-1">{sure ? "The button would stop with an error there, unless the script skips that line in your Revit version." : "These can be fine."}</p>
+      {onFix ? <button className="btn btn-sm mt-2" disabled={busy} onClick={onFix}>Ask it to fix these</button>
+        : <button className="btn btn-sm mt-2" onClick={() => navigator.clipboard.writeText(fixNames(problems, years)).then(() => setCopied(true), () => setCopied(false))}>{copied ? "Copied. Paste it into the AI tool" : "Copy these for the AI tool"}</button>}
+    </section>
   );
 }
 

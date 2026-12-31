@@ -38,6 +38,9 @@ internal static class Services
         Settings.Change(p => p with { Services = new(p.Services) { [id] = new(next, model.Trim()) } });
     }
 
+    /// <summary>It is a model on this PC.</summary>
+    public static bool IsHere(string id) => Find(id) is { } s && ModelService.IsThisPc(Chosen(s).Address);
+
     private static bool SamePlace(string a, string b) => Uri.TryCreate(a, UriKind.Absolute, out var x) && Uri.TryCreate(b, UriKind.Absolute, out var y) && x.GetLeftPart(UriPartial.Authority) == y.GetLeftPart(UriPartial.Authority);
 
     public static Task<List<string>> Models(string id)
@@ -59,15 +62,20 @@ internal static class Services
         {
             var address = ModelService.CheckAddress(c.Address);
             var files = Files(folder);
-            // Explaining a script needs no guides, and they would slow a model on this PC down.
-            var guides = task != "explain" && PyRevit.Library() is { } library ? ScriptGuides.For(library, brief, ModelService.IsThisPc(address), Assistants.Languages(folder).Python) : "";
-            Task<ModelService.Reply> Send(string with) => s.Ask(address, Key(id), c.Model, Assistants.RulesForService(folder, edits, with), brief + "\n\n" + files, edits, mine.Token);
-            ModelService.Reply reply;
-            try { reply = await Send(guides); }
-            catch (NoRoomException) when (guides != "")
+            // Explaining a script needs no references, and they would slow a model on this PC down.
+            var (guides, api) = ("", "");
+            if (task != "explain")
             {
-                Settings.Note($"{c.Model} had no room for pyRevit's guides, so it was asked without them.");
-                reply = await Send("");
+                if (PyRevit.Library() is { } library) guides = ScriptGuides.For(library, brief, References.On(id, References.Main), References.On(id, References.Topics), Assistants.Languages(folder).Python);
+                api = await Task.Run(() => References.ApiFor(id, brief, folder));
+            }
+            Task<ModelService.Reply> Send(string guides, string api) => s.Ask(address, Key(id), c.Model, Assistants.RulesForService(folder, edits, guides, api), brief + "\n\n" + files, edits, mine.Token);
+            ModelService.Reply reply;
+            try { reply = await Send(guides, api); }
+            catch (NoRoomException) when (guides + api != "")
+            {
+                Settings.Note($"{c.Model} had no room for the references, so it was asked without them.");
+                reply = await Send("", "");
             }
             if (edits && reply.Script is null) throw new RefusedException("The model answered without a script, so the draft has not changed. Try again, or choose another model.");
             if (reply.Script is { } code)

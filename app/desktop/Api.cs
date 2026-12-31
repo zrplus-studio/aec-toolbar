@@ -46,7 +46,7 @@ internal sealed class Api(Form window)
         int N(string name) => a.GetProperty(name).GetInt32();
         T J<T>(string name) => a.GetProperty(name).Deserialize<T>(Office.Json)!;
         // Slow jobs that don't touch the open toolbar must not hold up saving it.
-        var alone = !(method.StartsWith("pyrevit") || method is "update" or "products" or "log" or "web" or "aiDraft" or "aiAsk" or "aiStop" or "aiModels" or "revitCommands" or "canTest" or "allowTests" or "test" or "stored" or "editing");
+        var alone = !(method.StartsWith("pyrevit") || method is "update" or "products" or "log" or "web" or "aiDraft" or "aiAsk" or "aiReferences" or "aiReference" or "aiAddLink" or "aiRemoveLink" or "aiStop" or "aiModels" or "revitCommands" or "canTest" or "allowTests" or "test" or "stored" or "editing");
         if (alone) await turn.WaitAsync();
         try
         {
@@ -116,8 +116,12 @@ internal sealed class Api(Form window)
                     return await PyRevit.Status();
 
                 case "ai": return await Task.Run(() => S("task") == "review" ? Assistants.Review(S("tool"), S("brief"), [.. ToReview().Select(f => f.File)]) : Assistants.Start(S("tool"), S("task"), S("brief"), S("kind"), [.. J<List<string>>("ids").Select(i => Path.Combine(Need(open).Folder, Inside(i))).Where(Directory.Exists)]));
-                case "aiDraft": return Assistants.Look(S("folder"));
-                case "aiAsk": await Services.Ask(S("tool"), S("folder"), S("task"), S("brief")); return Assistants.Look(S("folder"));
+                case "aiDraft": return await Task.Run(() => Assistants.Look(S("folder")));
+                case "aiAsk": await Services.Ask(S("tool"), S("folder"), S("task"), S("brief")); return await Task.Run(() => Assistants.Look(S("folder")));
+                case "aiReferences": return await Task.Run(() => References.List(S("tool")));
+                case "aiReference": References.Set(S("tool"), S("id"), B("on")); return References.List(S("tool"));
+                case "aiAddLink": References.Add(S("name"), S("address")); return References.List(S("tool"));
+                case "aiRemoveLink": References.Remove(S("address")); return References.List(S("tool"));
                 case "aiStop": Services.Stop(); return null;
                 case "aiService": Services.Set(S("id"), S("address"), S("model"), a.TryGetProperty("key", out var k) ? k.GetString() : null); return Assistants.List();
                 case "aiModels": return await Services.Models(S("id"));
